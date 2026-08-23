@@ -1,0 +1,79 @@
+{% extends "admin_base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<h1>Notifications</h1>
+<p class="subtitle">Post announcements that appear on the student portal, optionally emailed out immediately</p>
+
+<div class="card">
+  <h2>Post a Notification</h2>
+  {% if not mail_configured %}
+  <div class="flash flash-error">
+    Email is not configured (see README) — you can still post in-app notices, but the "email now" option won't send anything.
+  </div>
+  {% endif %}
+  <form class="stacked" method="POST" action="{{ url_for('new_notification') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Title</label>
+    <input type="text" name="title" required placeholder="e.g. Exam Schedule Released">
+
+    <label>Message</label>
+    <textarea name="message" required placeholder="Details students should know..."></textarea>
+
+    <label>Limit to Department (optional — leave blank for everyone)</label>
+    <select name="department_id">
+      <option value="">-- Everyone --</option>
+      {% for d in departments %}
+      <option value="{{ d.id }}">{{ d.name }} ({{ d.code }})</option>
+      {% endfor %}
+    </select>
+
+    <label>Limit to Semester (optional)</label>
+    <select name="semester_id">
+      <option value="">-- Everyone --</option>
+      {% for s in semesters %}
+      <option value="{{ s.id }}">{{ s.label }}</option>
+      {% endfor %}
+    </select>
+
+    <label style="display:flex; align-items:center; gap:8px; margin-top:14px;">
+      <input type="checkbox" name="send_email" style="width:auto;">
+      Also email this to matching students right now
+    </label>
+
+    <div style="margin-top:20px;">
+      <button class="btn" type="submit">Post Notification</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Recent Notifications</h2>
+  {% if notifications %}
+  <div class="table-scroll">
+  <table>
+    <tr><th>Title</th><th>Audience</th><th>Posted</th><th>Emailed</th><th></th></tr>
+    {% for n in notifications %}
+    <tr>
+      <td>{{ n.title }}</td>
+      <td>{{ n.department.code if n.department else 'All Depts' }} / {{ n.semester.label if n.semester else 'All Semesters' }}</td>
+      <td>{{ n.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>{% if n.emailed %}<span class="badge badge-yes">Yes</span>{% else %}<span class="badge badge-no">No</span>{% endif %}</td>
+      <td>
+        <form action="{{ url_for('delete_notification', notification_id=n.id) }}" method="POST" style="display:inline;"
+              onsubmit="return confirm('Remove this notification?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-danger" type="submit">Remove</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon">🔔</span>
+    No notifications posted yet.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

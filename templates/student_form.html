@@ -1,0 +1,60 @@
+{% extends "admin_base.html" %}
+{% block title %}{{ 'Edit Student' if student else 'Add Student' }}{% endblock %}
+{% block content %}
+<h1>{{ 'Edit Student' if student else 'Add Student' }}</h1>
+<div class="card">
+  <form class="stacked" method="POST" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Roll Number / USN</label>
+    <input type="text" name="roll_no" required value="{{ student.roll_no if student else '' }}">
+
+    <label>Full Name</label>
+    <input type="text" name="name" required value="{{ student.name if student else '' }}">
+
+    <label>Department</label>
+    <select name="department_id">
+      <option value="">-- Select Department --</option>
+      {% for d in departments %}
+      <option value="{{ d.id }}" {% if student and student.department_id == d.id %}selected{% endif %}>{{ d.name }} ({{ d.code }})</option>
+      {% endfor %}
+    </select>
+
+    <label>Semester</label>
+    <select name="semester_id">
+      <option value="">-- Select Semester --</option>
+      {% for s in semesters %}
+      <option value="{{ s.id }}" {% if student and student.semester_id == s.id %}selected{% endif %}>{{ s.label }}</option>
+      {% endfor %}
+    </select>
+
+    <label>Section (optional)</label>
+    <input type="text" name="section" value="{{ student.section if student else '' }}" placeholder="e.g. A">
+
+    <label>Email (optional)</label>
+    <input type="email" name="email" value="{{ student.email if student else '' }}">
+
+    <label>Phone (optional)</label>
+    <input type="text" name="phone" value="{{ student.phone if student else '' }}">
+
+    {% if student and student.photo_filename %}
+    <label>Current Photo</label>
+    <img src="{{ url_for('student_photo', filename=student.photo_filename) }}"
+         style="width:90px; height:105px; object-fit:cover; border:1px solid var(--border); border-radius:4px;">
+    {% endif %}
+
+    <label>{{ 'Replace Photo (optional)' if student else 'Photo (optional)' }} — JPG/PNG, shown on hall ticket</label>
+    <input type="file" name="photo" accept=".jpg,.jpeg,.png">
+
+    {% if not departments %}
+    <p class="help-text" style="color:var(--error); margin-top:14px;">
+      No departments exist yet. <a href="{{ url_for('departments') }}">Add a department</a> first, or leave this student unassigned for now.
+    </p>
+    {% endif %}
+
+    <div style="margin-top:22px;">
+      <button class="btn" type="submit">{{ 'Save Changes' if student else 'Add Student' }}</button>
+      <a href="{{ url_for('students') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

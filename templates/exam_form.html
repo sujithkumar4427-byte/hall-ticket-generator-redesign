@@ -1,0 +1,142 @@
+{% extends "admin_base.html" %}
+{% block title %}{{ 'Edit Exam' if exam else 'New Exam' }}{% endblock %}
+{% block content %}
+<h1>{{ 'Edit Exam' if exam else 'New Exam' }}</h1>
+
+{% if not subjects %}
+<div class="flash flash-error">
+  No subjects exist yet. <a href="{{ url_for('new_subject') }}">Add subjects</a> first so you can build a timetable for this exam.
+</div>
+{% endif %}
+
+<div class="card">
+  <form class="stacked" method="POST" id="examForm">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Examination Name</label>
+    <input type="text" name="name" required value="{{ exam.name if exam else '' }}"
+           placeholder="e.g. End Semester Examinations — Nov 2026">
+
+    <label>Exam Type</label>
+    <select name="exam_type">
+      {% for t in exam_types %}
+      <option value="{{ t }}" {% if exam and exam.exam_type == t %}selected{% elif not exam and t == exam_types[1] %}selected{% endif %}>{{ t }}</option>
+      {% endfor %}
+    </select>
+
+    <label>Department (optional — leave blank if this exam spans all departments)</label>
+    <select name="department_id">
+      <option value="">-- All Departments --</option>
+      {% for d in departments %}
+      <option value="{{ d.id }}" {% if exam and exam.department_id == d.id %}selected{% endif %}>{{ d.name }} ({{ d.code }})</option>
+      {% endfor %}
+    </select>
+
+    <label>Semester (optional — leave blank if this exam spans all semesters)</label>
+    <select name="semester_id">
+      <option value="">-- All Semesters --</option>
+      {% for s in semesters %}
+      <option value="{{ s.id }}" {% if exam and exam.semester_id == s.id %}selected{% endif %}>{{ s.label }}</option>
+      {% endfor %}
+    </select>
+
+    <label>Examination Center / Venue</label>
+    <input type="text" name="venue" required value="{{ exam.venue if exam else '' }}" placeholder="e.g. Main Examination Block">
+
+    <label>Reporting Time (optional)</label>
+    <input type="text" name="reporting_time" value="{{ exam.reporting_time if exam else '' }}"
+           placeholder="e.g. 30 minutes before each paper">
+
+    <label>Special Instructions (optional — overrides default instructions on the ticket)</label>
+    <textarea name="instructions" placeholder="One instruction per line...">{{ exam.instructions if exam else '' }}</textarea>
+
+    <label style="margin-top:24px;">Subject-wise Timetable</label>
+    <p class="help-text">Add one row per paper. Every row appears on the student's hall ticket.</p>
+
+    <div id="subjectRows"></div>
+    <button type="button" class="btn btn-sm btn-secondary" id="addSubjectRow" style="margin-top:8px;">+ Add Subject</button>
+
+    <div style="margin-top:22px;">
+      <button class="btn" type="submit">{{ 'Save Changes' if exam else 'Create Exam' }}</button>
+      <a href="{{ url_for('exams') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<script>
+  var subjects = [
+    {% for s in subjects %}
+    {id: {{ s.id }}, label: {{ (s.code + ' — ' + s.name) | tojson }}},
+    {% endfor %}
+  ];
+
+  var existingRows = [
+    {% if exam %}
+      {% for es in exam.subjects %}
+      {subject_id: {{ es.subject_id }}, date: {{ es.exam_date | tojson }}, start: {{ es.start_time | tojson }}, end: {{ es.end_time | tojson }}},
+      {% endfor %}
+    {% endif %}
+  ];
+
+  var container = document.getElementById('subjectRows');
+  var rowCount = 0;
+
+  function addRow(prefill) {
+    prefill = prefill || {};
+    var idx = rowCount++;
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex; gap:8px; margin-bottom:8px; align-items:center; flex-wrap:wrap;';
+
+    var subjectSelect = document.createElement('select');
+    subjectSelect.name = 'subject_id[]';
+    subjectSelect.style.cssText = 'flex:2; min-width:200px; width:auto;';
+    var blankOpt = document.createElement('option');
+    blankOpt.value = ''; blankOpt.textContent = '-- Select Subject --';
+    subjectSelect.appendChild(blankOpt);
+    subjects.forEach(function(s) {
+      var opt = document.createElement('option');
+      opt.value = s.id; opt.textContent = s.label;
+      if (prefill.subject_id == s.id) opt.selected = true;
+      subjectSelect.appendChild(opt);
+    });
+
+    var dateInput = document.createElement('input');
+    dateInput.type = 'date'; dateInput.name = 'subject_date[]';
+    dateInput.style.cssText = 'flex:1; min-width:150px; width:auto;';
+    dateInput.value = prefill.date || '';
+
+    var startInput = document.createElement('input');
+    startInput.type = 'text'; startInput.name = 'subject_start[]';
+    startInput.placeholder = 'Start (e.g. 10:00 AM)';
+    startInput.style.cssText = 'flex:1; min-width:140px; width:auto;';
+    startInput.value = prefill.start || '';
+
+    var endInput = document.createElement('input');
+    endInput.type = 'text'; endInput.name = 'subject_end[]';
+    endInput.placeholder = 'End (e.g. 01:00 PM)';
+    endInput.style.cssText = 'flex:1; min-width:140px; width:auto;';
+    endInput.value = prefill.end || '';
+
+    var removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'btn btn-sm btn-danger';
+    removeBtn.textContent = '✕';
+    removeBtn.addEventListener('click', function() { row.remove(); });
+
+    [subjectSelect, dateInput, startInput, endInput, removeBtn].forEach(function(el) {
+      el.style.padding = '8px 10px';
+      row.appendChild(el);
+    });
+    removeBtn.style.padding = '8px 12px';
+
+    container.appendChild(row);
+  }
+
+  document.getElementById('addSubjectRow').addEventListener('click', function() { addRow(); });
+
+  if (existingRows.length) {
+    existingRows.forEach(function(r) { addRow(r); });
+  } else {
+    addRow();
+  }
+</script>
+{% endblock %}

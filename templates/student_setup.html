@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>Activate Student Account</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script>
+  (function() {
+    var saved = localStorage.getItem('htsTheme');
+    if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  })();
+</script>
+</head>
+<body>
+<div class="container">
+  <div class="login-wrap">
+    <div class="login-icon">🔑</div>
+    <h1>Activate Your Account</h1>
+    <p class="subtitle">Confirm your details and set a password</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+    <form class="stacked" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Roll Number / USN</label>
+      <input type="text" name="roll_no" required autofocus placeholder="e.g. CSE101">
+      <label>Email on file with your admin office</label>
+      <input type="email" name="email" required placeholder="you@example.com">
+      <p class="help-text">This must match the email your college has on record for you.</p>
+      <label>Choose a Password (min 6 characters)</label>
+      <input type="password" name="password" required minlength="6" placeholder="Create a password">
+      <label>Confirm Password</label>
+      <input type="password" name="confirm_password" required minlength="6" placeholder="Re-enter your password">
+      <button class="btn" type="submit">Activate Account</button>
+    </form>
+    <div class="login-links">
+      Already activated? <a href="{{ url_for('student_login') }}">Log in</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

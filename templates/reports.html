@@ -1,0 +1,42 @@
+{% extends "admin_base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h1>Reports</h1>
+<p class="subtitle">Export data for record-keeping and analysis</p>
+
+<div class="card">
+  <h2>System-wide Reports</h2>
+  <div class="actions">
+    <a href="{{ url_for('export_students_by_department') }}" class="btn btn-secondary">Students by Department (Excel)</a>
+    <a href="{{ url_for('export_students_by_semester') }}" class="btn btn-secondary">Students by Semester (Excel)</a>
+    <a href="{{ url_for('export_exam_schedule') }}" class="btn btn-secondary">Full Exam Schedule (Excel)</a>
+    <a href="{{ url_for('export_students') }}" class="btn btn-secondary">Full Student List (Excel)</a>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Per-Exam Reports</h2>
+  {% if exams %}
+  <div class="table-scroll">
+  <table>
+    <tr><th>Exam</th><th>Dates</th><th></th></tr>
+    {% for exam in exams %}
+    <tr>
+      <td>{{ exam.name }}</td>
+      <td>{% if exam.first_date %}{{ exam.first_date }}{% if exam.first_date != exam.last_date %} – {{ exam.last_date }}{% endif %}{% else %}—{% endif %}</td>
+      <td>
+        <a href="{{ url_for('export_attendance_report', exam_id=exam.id) }}" class="btn btn-sm">Attendance Report</a>
+        <a href="{{ url_for('export_allocations', exam_id=exam.id) }}" class="btn btn-sm btn-secondary">Seating List</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon">📈</span>
+    No exams yet.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

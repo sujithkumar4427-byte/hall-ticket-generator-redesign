@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Scan Attendance{% endblock %}
+{% block content %}
+<h1>📷 Scan Attendance</h1>
+<p class="subtitle">{{ exam.name }} &middot; {{ exam.course_label }} &middot; {{ exam.venue }}</p>
+
+<div class="card">
+  <div class="stats-grid" style="margin-bottom:0;">
+    <div class="stat-box"><div class="num" id="markedCount">{{ marked }}</div><div class="label">Present</div></div>
+    <div class="stat-box"><div class="num" id="totalCount">{{ total }}</div><div class="label">Total Allocated</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div id="reader" style="width:100%; max-width:480px; margin:0 auto;"></div>
+  <p class="help-text" id="cameraHelp" style="text-align:center; margin-top:10px;">
+    Point a student's hall ticket QR code at the camera. Allow camera access if prompted.
+  </p>
+
+  <div id="scanResult" style="max-width:480px; margin:16px auto 0; display:none;" class="card">
+    <div id="scanResultText" style="font-size:1.1rem; font-weight:700; text-align:center;"></div>
+    <div id="scanResultDetail" style="text-align:center; color:var(--muted); margin-top:6px; font-size:0.9rem;"></div>
+  </div>
+
+  <div style="max-width:480px; margin:20px auto 0;">
+    <label style="display:block; font-weight:600; font-size:0.85rem; margin-bottom:5px;">
+      Camera not working? Mark present by verification code
+    </label>
+    <div style="display:flex; gap:8px;">
+      <input type="text" id="manualCode" placeholder="Paste verification code..."
+             style="flex:1; padding:9px 11px; border:1px solid var(--border); border-radius:6px; background:var(--card-bg); color:var(--text);">
+      <button class="btn btn-sm" type="button" id="manualSubmit">Mark Present</button>
+    </div>
+    <p class="help-text">Find the code printed under the QR on the ticket, or in the seating Excel export.</p>
+  </div>
+</div>
+
+{% if current_user.is_super_admin %}
+<div class="card">
+  <h2>Reset</h2>
+  <p class="help-text">Clears all attendance marks for this exam — use only if you need to re-run the scan.</p>
+  <form method="POST" action="{{ url_for('reset_attendance', exam_id=exam.id) }}"
+        onsubmit="return confirm('Reset attendance for this exam? This cannot be undone.');">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-danger btn-sm" type="submit">Reset Attendance</button>
+  </form>
+</div>
+{% endif %}
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+(function() {
+  var examId = {{ exam.id }};
+  var scanEndpoint = {{ (scan_endpoint if scan_endpoint else url_for('api_mark_attendance', exam_id=exam.id)) | tojson }};
+  var resultBox = document.getElementById('scanResult');
+  var resultText = document.getElementById('scanResultText');
+  var resultDetail = document.getElementById('scanResultDetail');
+  var markedCountEl = document.getElementById('markedCount');
+  var totalCountEl = document.getElementById('totalCount');
+  var cameraHelp = document.getElementById('cameraHelp');
+  var busy = false;
+  var lastCode = null;
+  var lastCodeTime = 0;
+
+  function showResult(ok, title, detail) {
+    resultBox.style.display = 'block';
+    resultText.textContent = title;
+    resultText.style.color = ok ? 'var(--success)' : 'var(--error)';
+    resultDetail.textContent = detail || '';
+  }
+
+  function onScanSuccess(decodedText) {
+    var now = Date.now();
+    if (decodedText === lastCode && (now - lastCodeTime) < 3000) return; // debounce same code
+    if (busy) return;
+    busy = true;
+    lastCode = decodedText;
+    lastCodeTime = now;
+
+    fetch(scanEndpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+      },
+      body: JSON.stringify({code: decodedText})
+    })
+      .then(function(r) { return r.json().then(function(data) { return {status: r.status, data: data}; }); })
+      .then(function(res) {
+        var d = res.data;
+        if (res.status === 200 && d.ok) {
+          if (d.already_marked) {
+            showResult(true, '✓ Already Marked Present', d.student + ' (' + d.roll_no + ') — Seat ' + d.seat_no);
+          } else {
+            showResult(true, '✓ Attendance Marked', d.student + ' (' + d.roll_no + ') — Hall ' + d.hall + ', Seat ' + d.seat_no);
+          }
+          markedCountEl.textContent = d.marked;
+          totalCountEl.textContent = d.total;
+        } else if (res.status === 409) {
+          showResult(false, '⚠ Wrong Exam', d.message);
+        } else {
+          showResult(false, '✗ Not a Valid Ticket', d.message || 'This QR code does not match any hall ticket.');
+        }
+      })
+      .catch(function() {
+        showResult(false, '✗ Network Error', 'Could not reach the server. Try again.');
+      })
+      .finally(function() {
+        setTimeout(function() { busy = false; }, 800);
+      });
+  }
+
+  try {
+    var qrScanner = new Html5Qrcode('reader');
+    qrScanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: 260 },
+      onScanSuccess
+    ).catch(function(err) {
+      cameraHelp.textContent = 'Could not access camera: ' + err + '. You can still mark attendance manually below.';
+    });
+  } catch (e) {
+    cameraHelp.textContent = 'QR scanner failed to load. Check your internet connection (it loads from a CDN).';
+  }
+
+  document.getElementById('manualSubmit').addEventListener('click', function() {
+    var val = document.getElementById('manualCode').value.trim();
+    if (!val) return;
+    onScanSuccess(val);
+  });
+})();
+</script>
+{% endblock %}

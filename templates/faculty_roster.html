@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Room Roster — {{ hall.name }}{% endblock %}
+{% block content %}
+<h1>Room Roster</h1>
+<p class="subtitle">{{ exam.name }} &middot; {{ hall.name }} &middot; {{ marked }} / {{ total }} present</p>
+
+<div class="actions">
+  <a href="{{ url_for('faculty_scan', exam_id=exam.id, hall_id=hall.id) }}" class="btn">📷 Scan Attendance</a>
+  <a href="{{ url_for('faculty_dashboard') }}" class="btn btn-secondary">Back to My Rooms</a>
+</div>
+
+<div class="card">
+  {% if allocations %}
+  <div class="table-scroll">
+  <table>
+    <tr><th>Roll No</th><th>Name</th><th>Seat</th><th>Present</th></tr>
+    {% for a in allocations %}
+    <tr>
+      <td>{{ a.student.roll_no }}</td>
+      <td>{{ a.student.name }}</td>
+      <td>{{ a.seat_no }}</td>
+      <td>
+        {% if a.attendance_marked %}
+        <span class="badge badge-yes">Present</span>
+        {% else %}
+        <span class="badge badge-no">—</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon">👥</span>
+    No students allocated to this hall yet.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "admin_base.html" %}
+{% block title %}Semesters{% endblock %}
+{% block content %}
+<h1>Semesters</h1>
+<p class="subtitle">Manage the semesters used across students, subjects, and exams</p>
+
+<div class="card">
+  <h2>Existing Semesters</h2>
+  {% if semesters %}
+  <div class="table-scroll">
+  <table>
+    <tr><th>Number</th><th>Label</th><th></th></tr>
+    {% for s in semesters %}
+    <tr>
+      <td>{{ s.number }}</td>
+      <td>{{ s.label }}</td>
+      <td>
+        {% if current_user.is_super_admin %}
+        <form action="{{ url_for('delete_semester', sem_id=s.id) }}" method="POST" style="display:inline;"
+              onsubmit="return confirm('Delete this semester? Students/subjects that reference it will show no semester.');">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-danger" type="submit">Delete</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon">📚</span>
+    No semesters yet.
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Add Semester</h2>
+  <form class="stacked" method="POST" action="{{ url_for('new_semester') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Semester Number</label>
+    <input type="number" name="number" required min="1" placeholder="e.g. 5">
+    <label>Label (optional — defaults to "Semester &lt;number&gt;")</label>
+    <input type="text" name="label" placeholder="e.g. Semester 5">
+    <div style="margin-top:18px;">
+      <button class="btn" type="submit">Add Semester</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

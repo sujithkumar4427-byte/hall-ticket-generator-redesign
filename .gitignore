@@ -1,0 +1,13 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+instance/
+*.db
+generated/
+uploads/
+.pytest_cache/
+.vscode/
+*.db.backup
+*.broken.bak

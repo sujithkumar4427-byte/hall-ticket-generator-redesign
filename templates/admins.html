@@ -1,0 +1,55 @@
+{% extends "admin_base.html" %}
+{% block title %}Admin Accounts{% endblock %}
+{% block content %}
+<h1>Admin Accounts</h1>
+<p class="subtitle">Manage who can access this system and their role</p>
+
+<div class="card">
+  <h2>Existing Admins</h2>
+  <div class="table-scroll">
+  <table>
+    <tr><th>Username</th><th>Role</th><th></th></tr>
+    {% for a in admins %}
+    <tr>
+      <td>{{ a.username }}</td>
+      <td><span class="role-badge">{{ a.role_label }}</span></td>
+      <td>
+        {% if a.id != current_user.id %}
+        <form action="{{ url_for('delete_admin', admin_id=a.id) }}" method="POST" style="display:inline;"
+              onsubmit="return confirm('Remove this admin account?');">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-danger" type="submit">Remove</button>
+        </form>
+        {% else %}
+        <span class="help-text">(you)</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Add New Admin</h2>
+  <form class="stacked" method="POST" action="{{ url_for('new_admin') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Username</label>
+    <input type="text" name="username" required>
+
+    <label>Password (min 6 characters)</label>
+    <input type="password" name="password" required minlength="6">
+
+    <label>Role</label>
+    <select name="role">
+      <option value="staff">Staff — can add students, generate tickets</option>
+      <option value="exam_officer">Exam Officer — same as staff, manages exams/halls</option>
+      <option value="super_admin">Super Admin — full access, including deleting records &amp; managing admins</option>
+    </select>
+
+    <div style="margin-top:20px;">
+      <button class="btn" type="submit">Create Admin</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

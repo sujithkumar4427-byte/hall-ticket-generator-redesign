@@ -1,0 +1,26 @@
+{% extends "admin_base.html" %}
+{% block title %}Audit Log{% endblock %}
+{% block content %}
+<h1>Audit Log</h1>
+<p class="subtitle">Recent actions taken across the system (most recent 300 entries)</p>
+
+<div class="card">
+  {% if entries %}
+  <div class="table-scroll">
+  <table>
+    <tr><th>Time</th><th>Actor</th><th>Action</th><th>Details</th></tr>
+    {% for e in entries %}
+    <tr>
+      <td>{{ e.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+      <td><span class="role-badge">{{ e.actor_role }}</span> {{ e.actor_name }}</td>
+      <td>{{ e.action }}</td>
+      <td>{{ e.details }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No activity logged yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

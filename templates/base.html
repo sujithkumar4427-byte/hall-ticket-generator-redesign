@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>{% block title %}Hall Ticket System{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script>
+  // Apply saved theme before paint to avoid a flash of the wrong theme
+  (function() {
+    var saved = localStorage.getItem('htsTheme');
+    if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  })();
+</script>
+</head>
+<body>
+{% if current_user.is_authenticated %}
+<div class="topbar">
+  <div class="brand"><span class="brand-icon">🎓</span> Hall Ticket System</div>
+  <nav>
+    {% if current_user.__class__.__name__ == 'Admin' %}
+      <a href="{{ url_for('dashboard') }}">📊 Dashboard</a>
+      <a href="{{ url_for('exams') }}">📝 Exams</a>
+      <a href="{{ url_for('students') }}">👥 Students</a>
+      <a href="{{ url_for('departments') }}">🏛️ Departments</a>
+      <a href="{{ url_for('semesters') }}">📚 Semesters</a>
+      <a href="{{ url_for('subjects') }}">📖 Subjects</a>
+      <a href="{{ url_for('halls') }}">🏫 Halls</a>
+      <a href="{{ url_for('faculty_list') }}">👨‍🏫 Faculty</a>
+      <a href="{{ url_for('notifications') }}">🔔 Notices</a>
+      <a href="{{ url_for('reports') }}">📈 Reports</a>
+      {% if current_user.is_super_admin %}
+      <a href="{{ url_for('admins') }}">🔐 Admins</a>
+      <a href="{{ url_for('audit_log') }}">📋 Audit Log</a>
+      {% endif %}
+      <a href="{{ url_for('change_password') }}">⚙️ Account</a>
+      <button id="themeToggle" class="theme-toggle" type="button" title="Toggle dark mode">🌙</button>
+      <a href="{{ url_for('logout') }}" class="logout">🚪 Logout ({{ current_user.username }})</a>
+    {% elif current_user.__class__.__name__ == 'Faculty' %}
+      <a href="{{ url_for('faculty_dashboard') }}">🏫 My Rooms</a>
+      <button id="themeToggle" class="theme-toggle" type="button" title="Toggle dark mode">🌙</button>
+      <a href="{{ url_for('faculty_logout') }}" class="logout">🚪 Logout ({{ current_user.name }})</a>
+    {% elif current_user.__class__.__name__ == 'Student' %}
+      <a href="{{ url_for('student_dashboard') }}">🎫 My Hall Tickets</a>
+      <a href="{{ url_for('student_account') }}">⚙️ Account</a>
+      <button id="themeToggle" class="theme-toggle" type="button" title="Toggle dark mode">🌙</button>
+      <a href="{{ url_for('student_logout') }}" class="logout">🚪 Logout ({{ current_user.roll_no }})</a>
+    {% endif %}
+  </nav>
+</div>
+{% endif %}
+
+<div class="container">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="flash flash-{{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</div>
+
+<script>
+  var toggleBtn = document.getElementById('themeToggle');
+  if (toggleBtn) {
+    var root = document.documentElement;
+    function updateIcon() {
+      toggleBtn.textContent = root.getAttribute('data-theme') === 'dark' ? '☀️' : '🌙';
+    }
+    updateIcon();
+    toggleBtn.addEventListener('click', function() {
+      if (root.getAttribute('data-theme') === 'dark') {
+        root.removeAttribute('data-theme');
+        localStorage.setItem('htsTheme', 'light');
+      } else {
+        root.setAttribute('data-theme', 'dark');
+        localStorage.setItem('htsTheme', 'dark');
+      }
+      updateIcon();
+    });
+  }
+</script>
+</body>
+</html>

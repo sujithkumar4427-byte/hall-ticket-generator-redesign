@@ -1,0 +1,36 @@
+{% extends "admin_base.html" %}
+{% block title %}{{ 'Edit Subject' if subject else 'New Subject' }}{% endblock %}
+{% block content %}
+<h1>{{ 'Edit Subject' if subject else 'New Subject' }}</h1>
+<div class="card">
+  <form class="stacked" method="POST">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Subject Name</label>
+    <input type="text" name="name" required value="{{ subject.name if subject else '' }}" placeholder="e.g. Database Management Systems">
+
+    <label>Subject Code</label>
+    <input type="text" name="code" required value="{{ subject.code if subject else '' }}" placeholder="e.g. CS501" style="text-transform:uppercase;">
+
+    <label>Department (optional)</label>
+    <select name="department_id">
+      <option value="">-- Any Department --</option>
+      {% for d in departments %}
+      <option value="{{ d.id }}" {% if subject and subject.department_id == d.id %}selected{% endif %}>{{ d.name }} ({{ d.code }})</option>
+      {% endfor %}
+    </select>
+
+    <label>Semester (optional)</label>
+    <select name="semester_id">
+      <option value="">-- Any Semester --</option>
+      {% for s in semesters %}
+      <option value="{{ s.id }}" {% if subject and subject.semester_id == s.id %}selected{% endif %}>{{ s.label }}</option>
+      {% endfor %}
+    </select>
+
+    <div style="margin-top:22px;">
+      <button class="btn" type="submit">{{ 'Save Changes' if subject else 'Add Subject' }}</button>
+      <a href="{{ url_for('subjects') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

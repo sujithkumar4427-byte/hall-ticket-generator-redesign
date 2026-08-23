@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}My Account{% endblock %}
+{% block content %}
+<h1>My Account</h1>
+<p class="subtitle">{{ student.name }} &middot; {{ student.roll_no }}</p>
+
+<div class="card">
+  <h2>Change Password</h2>
+  <form class="stacked" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Current Password</label>
+    <input type="password" name="current_password" required>
+    <label>New Password (min 6 characters)</label>
+    <input type="password" name="new_password" required minlength="6">
+    <label>Confirm New Password</label>
+    <input type="password" name="confirm_password" required minlength="6">
+    <div style="margin-top:20px;">
+      <button class="btn" type="submit">Update Password</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

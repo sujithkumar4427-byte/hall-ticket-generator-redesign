@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>{% block title %}Dashboard{% endblock %} · Hall Ticket System</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-dashboard.css') }}">
+<script>
+  (function() {
+    var saved = localStorage.getItem('htsTheme');
+    if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  })();
+</script>
+</head>
+<body>
+{% import "_icons.html" as icons %}
+<div class="admin-shell">
+
+  <div class="sidebar-overlay"></div>
+
+  <aside class="admin-sidebar">
+    <div class="sb-brand">
+      <div class="sb-brand-icon">{{ icons.icon('shield', 20) }}</div>
+      <div class="sb-brand-text">
+        <strong>Hall Ticket System</strong>
+        <span>Examination Management</span>
+      </div>
+    </div>
+
+    <nav class="sb-nav">
+      <div class="sb-section-label">Overview</div>
+      <a href="{{ url_for('dashboard') }}" class="sb-link {{ 'active' if request.endpoint == 'dashboard' }}">
+        {{ icons.icon('dashboard') }}<span class="sb-link-label">Dashboard</span>
+      </a>
+
+      <div class="sb-section-label">Examinations</div>
+      <a href="{{ url_for('exams') }}" class="sb-link {{ 'active' if request.endpoint in ['exams','new_exam','edit_exam'] }}">
+        {{ icons.icon('file-text') }}<span class="sb-link-label">Exams</span>
+      </a>
+      <a href="{{ url_for('exams') }}#allocate" class="sb-link {{ 'active' if request.endpoint == 'allocate_seats' }}">
+        {{ icons.icon('grid') }}<span class="sb-link-label">Seat Allocations</span>
+      </a>
+      <a href="{{ url_for('exams') }}#tickets" class="sb-link {{ 'active' if request.endpoint in ['generate_tickets','download_all_tickets'] }}">
+        {{ icons.icon('ticket') }}<span class="sb-link-label">Hall Tickets</span>
+        {% if sidebar_pending_tickets %}<span class="sb-badge">{{ sidebar_pending_tickets }}</span>{% endif %}
+      </a>
+      <a href="{{ url_for('halls') }}" class="sb-link {{ 'active' if request.endpoint in ['halls','new_hall','edit_hall'] }}">
+        {{ icons.icon('building') }}<span class="sb-link-label">Halls</span>
+      </a>
+
+      <div class="sb-section-label">People</div>
+      <a href="{{ url_for('students') }}" class="sb-link {{ 'active' if request.endpoint in ['students','new_student','edit_student','upload_students'] }}">
+        {{ icons.icon('user') }}<span class="sb-link-label">Students</span>
+      </a>
+      <a href="{{ url_for('faculty_list') }}" class="sb-link {{ 'active' if request.endpoint == 'faculty_list' }}">
+        {{ icons.icon('users') }}<span class="sb-link-label">Faculty</span>
+      </a>
+
+      <div class="sb-section-label">Academics</div>
+      <a href="{{ url_for('departments') }}" class="sb-link {{ 'active' if request.endpoint == 'departments' }}">
+        {{ icons.icon('layers') }}<span class="sb-link-label">Departments</span>
+      </a>
+      <a href="{{ url_for('semesters') }}" class="sb-link {{ 'active' if request.endpoint == 'semesters' }}">
+        {{ icons.icon('calendar') }}<span class="sb-link-label">Semesters</span>
+      </a>
+      <a href="{{ url_for('subjects') }}" class="sb-link {{ 'active' if request.endpoint in ['subjects','new_subject','edit_subject'] }}">
+        {{ icons.icon('book') }}<span class="sb-link-label">Subjects</span>
+      </a>
+
+      <div class="sb-section-label">Insights</div>
+      <a href="{{ url_for('notifications') }}" class="sb-link {{ 'active' if request.endpoint == 'notifications' }}">
+        {{ icons.icon('bell') }}<span class="sb-link-label">Notices</span>
+      </a>
+      <a href="{{ url_for('reports') }}" class="sb-link {{ 'active' if request.endpoint == 'reports' }}">
+        {{ icons.icon('chart') }}<span class="sb-link-label">Reports</span>
+      </a>
+      {% if current_user.is_super_admin %}
+      <a href="{{ url_for('audit_log') }}" class="sb-link {{ 'active' if request.endpoint == 'audit_log' }}">
+        {{ icons.icon('clipboard') }}<span class="sb-link-label">Audit Log</span>
+      </a>
+      <a href="{{ url_for('admins') }}" class="sb-link {{ 'active' if request.endpoint == 'admins' }}">
+        {{ icons.icon('shield') }}<span class="sb-link-label">Admins</span>
+      </a>
+      {% endif %}
+
+      <div class="sb-section-label">You</div>
+      <a href="{{ url_for('change_password') }}" class="sb-link {{ 'active' if request.endpoint == 'change_password' }}">
+        {{ icons.icon('settings') }}<span class="sb-link-label">Account</span>
+      </a>
+
+      {% if stats is defined %}
+      <div class="sb-pulse">
+        <div class="sb-pulse-top">
+          <span class="sb-pulse-label">Ticket progress</span>
+          <span class="sb-pulse-pct">{{ ((stats.tickets_generated / stats.allocations * 100) | round | int) if stats.allocations else 0 }}%</span>
+        </div>
+        <div class="sb-pulse-track">
+          <div class="sb-pulse-fill" style="width: {{ (stats.tickets_generated / stats.allocations * 100) if stats.allocations else 0 }}%;"></div>
+        </div>
+        <div class="sb-pulse-desc">{{ stats.tickets_generated }} of {{ stats.allocations }} allocated tickets generated</div>
+      </div>
+      {% endif %}
+    </nav>
+
+    <div class="sb-footer">
+      <button id="themeToggle" class="sb-link" type="button" style="width:100%; border:none; background:none; cursor:pointer; text-align:left;">
+        <span id="themeIconOn">{{ icons.icon('moon') }}</span>
+        <span class="sb-link-label" id="themeLabel">Dark mode</span>
+      </button>
+      <a href="{{ url_for('logout') }}" class="sb-link">
+        {{ icons.icon('logout') }}<span class="sb-link-label">Logout</span>
+      </a>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <header class="admin-header">
+      <button class="hdr-icon-btn" id="sidebarCollapseBtn" type="button" title="Collapse sidebar" aria-label="Collapse sidebar">
+        {{ icons.icon('chevron-left', 18) }}
+      </button>
+      <button class="hdr-icon-btn" id="sidebarMobileBtn" type="button" title="Menu" aria-label="Open menu" style="display:none;">
+        {{ icons.icon('menu', 18) }}
+      </button>
+
+      <form class="hdr-search" action="{{ url_for('students') }}" method="get">
+        {{ icons.icon('search', 16) }}
+        <input type="text" name="q" placeholder="Search students by name or roll no…" autocomplete="off">
+      </form>
+
+      <div class="hdr-spacer"></div>
+
+      <div class="hdr-date">
+        {{ icons.icon('calendar', 15) }}
+        <span>{{ today.strftime('%A, %d %B %Y') if today else '' }}</span>
+      </div>
+
+      <a href="{{ url_for('notifications') }}" class="hdr-icon-btn hdr-notif" title="Notices" aria-label="Notices">
+        {{ icons.icon('bell', 17) }}
+      </a>
+
+      <div class="hdr-profile">
+        <div class="hdr-avatar">{{ current_user.username[0] | upper }}</div>
+        <div class="hdr-profile-text">
+          <strong>{{ current_user.username }}</strong>
+          <span>{{ 'Super Admin' if current_user.is_super_admin else 'Administrator' }}</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="admin-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/admin-dashboard.js') }}"></script>
+<script>
+  var themeBtn = document.getElementById('themeToggle');
+  var themeIconOn = document.getElementById('themeIconOn');
+  var themeLabel = document.getElementById('themeLabel');
+  if (themeBtn) {
+    var root = document.documentElement;
+    var moonIcon = {{ icons.icon('moon', 20) | tojson }};
+    var sunIcon = {{ icons.icon('sun', 20) | tojson }};
+    function updateThemeUI() {
+      var dark = root.getAttribute('data-theme') === 'dark';
+      themeIconOn.innerHTML = dark ? sunIcon : moonIcon;
+      themeLabel.textContent = dark ? 'Light mode' : 'Dark mode';
+    }
+    updateThemeUI();
+    themeBtn.addEventListener('click', function () {
+      if (root.getAttribute('data-theme') === 'dark') {
+        root.removeAttribute('data-theme');
+        localStorage.setItem('htsTheme', 'light');
+      } else {
+        root.setAttribute('data-theme', 'dark');
+        localStorage.setItem('htsTheme', 'dark');
+      }
+      updateThemeUI();
+      if (window.__redrawDashboardCharts) window.__redrawDashboardCharts();
+    });
+  }
+  // Mobile menu button only makes sense under 760px — toggle its visibility.
+  (function () {
+    var mb = document.getElementById('sidebarMobileBtn');
+    var cb = document.getElementById('sidebarCollapseBtn');
+    function sync() {
+      var mobile = window.innerWidth <= 760;
+      mb.style.display = mobile ? 'flex' : 'none';
+      cb.style.display = mobile ? 'none' : 'flex';
+    }
+    sync();
+    window.addEventListener('resize', sync);
+  })();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

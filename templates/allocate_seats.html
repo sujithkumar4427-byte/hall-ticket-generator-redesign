@@ -1,0 +1,61 @@
+{% extends "admin_base.html" %}
+{% block title %}Allocate Seats{% endblock %}
+{% block content %}
+<h1>Allocate Seats</h1>
+<p class="subtitle">{{ exam.name }} &middot; {{ exam.course_label }}</p>
+
+{% if not all_halls %}
+<div class="card">
+  <div class="empty-state">
+    No exam halls set up yet. <a href="{{ url_for('new_hall') }}">Add a hall first</a> before allocating seats.
+  </div>
+</div>
+{% else %}
+<div class="card">
+  <form class="stacked" method="POST">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Select Exam Halls to Use (filled in the order checked, using each hall's capacity)</label>
+    <div class="chip-row" style="margin-top:6px;">
+      {% for h in all_halls %}
+      <label style="display:flex; align-items:center; gap:6px; font-weight:400; margin:0;">
+        <input type="checkbox" name="hall_ids" value="{{ h.id }}" style="width:auto;">
+        {{ h.name }} ({{ h.capacity }} seats{% if h.building %}, {{ h.building }}{% endif %})
+      </label>
+      {% endfor %}
+    </div>
+
+    <label style="margin-top:20px;">Filter by Department (optional — leave blank to include all students)</label>
+    <select name="department_filter">
+      <option value="">-- All Departments --</option>
+      {% for d in departments %}
+      <option value="{{ d.id }}" {% if exam.department_id == d.id %}selected{% endif %}>{{ d.name }} ({{ d.code }})</option>
+      {% endfor %}
+    </select>
+
+    <label>Filter by Semester (optional)</label>
+    <select name="semester_filter">
+      <option value="">-- All Semesters --</option>
+      {% for s in semesters %}
+      <option value="{{ s.id }}" {% if exam.semester_id == s.id %}selected{% endif %}>{{ s.label }}</option>
+      {% endfor %}
+    </select>
+
+    <label style="display:flex; align-items:center; gap:8px; margin-top:14px;">
+      <input type="checkbox" name="shuffle" style="width:auto;">
+      Shuffle student order (randomize seating instead of roll-number order)
+    </label>
+
+    <p class="help-text" style="margin-top:14px; color:var(--error);">
+      Note: re-running allocation for this exam clears any existing seat assignments for it.
+      If total student count exceeds the combined capacity of selected halls, extra students will be left unseated —
+      add more halls if that happens.
+    </p>
+
+    <div style="margin-top:20px;">
+      <button class="btn" type="submit">Allocate Seats</button>
+      <a href="{{ url_for('exams') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

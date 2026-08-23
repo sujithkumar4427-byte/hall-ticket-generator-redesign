@@ -1,0 +1,360 @@
+{% extends "admin_base.html" %}
+{% import "_icons.html" as icons %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+
+<div class="welcome-row">
+  <div>
+    <h1>Welcome back, {{ current_user.username | capitalize }}! 👋</h1>
+    <p>Here's what's happening with your examination system today.</p>
+  </div>
+  <div class="welcome-date">{{ icons.icon('calendar', 16) }}<span>{{ today.strftime('%A, %d %B %Y') if today else '' }}</span></div>
+</div>
+
+<div class="tile-grid">
+  <div class="tile">
+    <div class="tile-top">
+      <div class="tile-icon" style="background: var(--tile-students);">{{ icons.icon('user', 20) }}</div>
+    </div>
+    <div class="tile-num">{{ stats.students }}</div>
+    <div class="tile-label">Students</div>
+    <div class="tile-desc">Total registered</div>
+  </div>
+
+  <div class="tile">
+    <div class="tile-top">
+      <div class="tile-icon" style="background: var(--tile-exams);">{{ icons.icon('file-text', 20) }}</div>
+    </div>
+    <div class="tile-num">{{ stats.exams }}</div>
+    <div class="tile-label">Exams</div>
+    <div class="tile-desc">Total scheduled</div>
+  </div>
+
+  <div class="tile">
+    <div class="tile-top">
+      <div class="tile-icon" style="background: var(--tile-departments);">{{ icons.icon('layers', 20) }}</div>
+    </div>
+    <div class="tile-num">{{ stats.departments }}</div>
+    <div class="tile-label">Departments</div>
+    <div class="tile-desc">Total departments</div>
+  </div>
+
+  <div class="tile">
+    <div class="tile-top">
+      <div class="tile-icon" style="background: var(--tile-subjects);">{{ icons.icon('book', 20) }}</div>
+    </div>
+    <div class="tile-num">{{ stats.subjects }}</div>
+    <div class="tile-label">Subjects</div>
+    <div class="tile-desc">Total subjects</div>
+  </div>
+
+  <div class="tile">
+    <div class="tile-top">
+      <div class="tile-icon" style="background: var(--tile-allocations);">{{ icons.icon('grid', 20) }}</div>
+    </div>
+    <div class="tile-num">{{ stats.allocations }}</div>
+    <div class="tile-label">Seat Allocations</div>
+    <div class="tile-desc">Total allocated</div>
+  </div>
+
+  <div class="tile">
+    <div class="tile-top">
+      <div class="tile-icon" style="background: var(--tile-generated);">{{ icons.icon('ticket', 20) }}</div>
+    </div>
+    <div class="tile-num">{{ stats.tickets_generated }}</div>
+    <div class="tile-label">Tickets Generated</div>
+    <div class="tile-desc">Ready for students</div>
+  </div>
+
+  <div class="tile">
+    <div class="tile-top">
+      <div class="tile-icon" style="background: var(--tile-pending);">{{ icons.icon('activity', 20) }}</div>
+    </div>
+    <div class="tile-num">{{ stats.tickets_pending }}</div>
+    <div class="tile-label">Tickets Pending</div>
+    <div class="tile-desc">Awaiting generation</div>
+  </div>
+
+  <div class="tile">
+    <div class="tile-top">
+      <div class="tile-icon" style="background: var(--tile-halls);">{{ icons.icon('building', 20) }}</div>
+    </div>
+    <div class="tile-num">{{ stats.halls }}</div>
+    <div class="tile-label">Exam Halls</div>
+    <div class="tile-desc">Total halls</div>
+  </div>
+</div>
+
+<div class="dash-row">
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>System Overview</h2>
+        <p>Live composition of your examination records</p>
+      </div>
+    </div>
+    {% set overview_total = stats.students + stats.exams + stats.departments + stats.subjects + stats.halls + stats.tickets_generated + stats.tickets_pending %}
+    {% if overview_total > 0 %}
+    <div class="donut-wrap">
+      <div class="donut-canvas-box">
+        <canvas id="overviewDonut" width="168" height="168"></canvas>
+        <div class="donut-center">
+          <strong>{{ overview_total }}</strong>
+          <span>Total Records</span>
+        </div>
+      </div>
+      <div class="donut-legend">
+        <div class="donut-legend-row"><span class="donut-dot" style="background: var(--tile-students);"></span><span class="donut-legend-name">Students</span><span class="donut-legend-val">{{ stats.students }}</span></div>
+        <div class="donut-legend-row"><span class="donut-dot" style="background: var(--tile-exams);"></span><span class="donut-legend-name">Exams</span><span class="donut-legend-val">{{ stats.exams }}</span></div>
+        <div class="donut-legend-row"><span class="donut-dot" style="background: var(--tile-departments);"></span><span class="donut-legend-name">Departments</span><span class="donut-legend-val">{{ stats.departments }}</span></div>
+        <div class="donut-legend-row"><span class="donut-dot" style="background: var(--tile-subjects);"></span><span class="donut-legend-name">Subjects</span><span class="donut-legend-val">{{ stats.subjects }}</span></div>
+        <div class="donut-legend-row"><span class="donut-dot" style="background: var(--tile-halls);"></span><span class="donut-legend-name">Halls</span><span class="donut-legend-val">{{ stats.halls }}</span></div>
+        <div class="donut-legend-row"><span class="donut-dot" style="background: var(--tile-generated);"></span><span class="donut-legend-name">Tickets Generated</span><span class="donut-legend-val">{{ stats.tickets_generated }}</span></div>
+        <div class="donut-legend-row"><span class="donut-dot" style="background: var(--tile-pending);"></span><span class="donut-legend-name">Pending Tickets</span><span class="donut-legend-val">{{ stats.tickets_pending }}</span></div>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-mini">
+      {{ icons.icon('chart', 34) }}
+      <div>No records yet — add departments, students and exams to see the overview.</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div><h2>Recent Activities</h2></div>
+      {% if current_user.is_super_admin %}<a href="{{ url_for('audit_log') }}" class="panel-link">View All</a>{% endif %}
+    </div>
+    {% if recent_activities %}
+    <div class="activity-list">
+      {% for a in recent_activities %}
+      <div class="activity-item">
+        <div class="activity-icon">{{ icons.icon(a.icon, 16) }}</div>
+        <div class="activity-body">
+          <div class="activity-text">{{ a.text }}</div>
+          <div class="activity-time">{{ a.time | timeago }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-mini">
+      {{ icons.icon('clipboard', 34) }}
+      <div>No recent activities.<br>All activities will appear here.</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><div><h2>Quick Actions</h2></div></div>
+    <div class="qa-grid">
+      <a href="{{ url_for('new_exam') }}" class="qa-tile">
+        <div class="qa-tile-icon" style="background: var(--tile-exams);">{{ icons.icon('plus', 17) }}</div>
+        <span>New Exam</span>
+      </a>
+      <a href="{{ url_for('new_student') }}" class="qa-tile">
+        <div class="qa-tile-icon" style="background: var(--tile-students);">{{ icons.icon('user', 17) }}</div>
+        <span>Add Student</span>
+      </a>
+      <a href="{{ url_for('upload_students') }}" class="qa-tile">
+        <div class="qa-tile-icon" style="background: var(--tile-allocations);">{{ icons.icon('upload', 17) }}</div>
+        <span>Bulk Import</span>
+      </a>
+      <a href="{{ url_for('new_hall') }}" class="qa-tile">
+        <div class="qa-tile-icon" style="background: var(--tile-halls);">{{ icons.icon('building', 17) }}</div>
+        <span>Add Hall</span>
+      </a>
+      <a href="{{ url_for('new_subject') }}" class="qa-tile">
+        <div class="qa-tile-icon" style="background: var(--tile-subjects);">{{ icons.icon('book', 17) }}</div>
+        <span>Add Subject</span>
+      </a>
+      <a href="{{ url_for('notifications') }}" class="qa-tile">
+        <div class="qa-tile-icon" style="background: var(--tile-pending);">{{ icons.icon('megaphone', 17) }}</div>
+        <span>Post Notice</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="panel" style="margin-bottom: 16px;">
+  <div class="panel-head">
+    <div>
+      <h2>Important Notices</h2>
+      <p>Recent announcements to students</p>
+    </div>
+    <a href="{{ url_for('notifications') }}" class="panel-link">View All Notices</a>
+  </div>
+  {% if recent_notices %}
+  <div class="notice-grid">
+    {% for n in recent_notices %}
+    <div class="notice-card">
+      <div class="notice-icon">{{ icons.icon('megaphone', 17) }}</div>
+      <div>
+        <p class="notice-title">{{ n.title }}</p>
+        <p class="notice-desc">{{ n.message }}</p>
+        <div class="notice-meta">
+          <span>{{ n.created_at | timeago }}</span>
+          <span class="dot"></span>
+          <span>{% if n.department %}{{ n.department.code }}{% elif n.semester %}{{ n.semester.label }}{% else %}All students{% endif %}</span>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-mini">
+    {{ icons.icon('bell', 34) }}
+    <div>No notices posted yet.</div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div><h2>Recent Exams</h2></div>
+    <a href="{{ url_for('exams') }}" class="panel-link">View All</a>
+  </div>
+  {% if recent_exams %}
+  <div class="table-scroll">
+  <table>
+    <tr><th>Exam</th><th>Type</th><th>Dept / Semester</th><th>Dates</th><th></th></tr>
+    {% for exam in recent_exams %}
+    <tr>
+      <td>{{ exam.name }}</td>
+      <td>{{ exam.exam_type }}</td>
+      <td>{{ exam.course_label }}</td>
+      <td>{% if exam.first_date %}{{ exam.first_date }}{% if exam.first_date != exam.last_date %} – {{ exam.last_date }}{% endif %}{% else %}—{% endif %}</td>
+      <td><a href="{{ url_for('generate_tickets', exam_id=exam.id) }}" class="btn btn-sm">Manage Tickets</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon">📝</span>
+    No exams yet. Create your first exam to get started.
+  </div>
+  {% endif %}
+</div>
+
+{% if exam_progress %}
+<div class="panel" style="margin-top: 16px;">
+  <div class="panel-head"><div><h2>Ticket Generation Progress by Exam</h2></div></div>
+  {% for e in exam_progress %}
+  <div class="progress-row">
+    <div class="progress-label">
+      <span>{{ e.name }}</span>
+      <span>{{ e.done }} / {{ e.total }}</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" style="width: {{ (e.done / e.total * 100) if e.total else 0 }}%;"></div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if dept_counts or sem_counts %}
+<div class="tile-grid" style="grid-template-columns: 1fr 1fr; margin-top: 16px;">
+  {% if dept_counts %}
+  <div class="panel">
+    <div class="panel-head"><div><h2>Students by Department</h2></div></div>
+    <canvas id="deptChart" height="140"></canvas>
+  </div>
+  {% endif %}
+  {% if sem_counts %}
+  <div class="panel">
+    <div class="panel-head"><div><h2>Students by Semester</h2></div></div>
+    <canvas id="semChart" height="140"></canvas>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script>
+(function () {
+  var isDark = function () { return document.documentElement.getAttribute('data-theme') === 'dark'; };
+
+  var deptChart = null, semChart = null, donutChart = null;
+
+  function drawBarCharts() {
+    var barColor = isDark() ? '#3E6BB0' : '#1F3A5F';
+    var goldColor = isDark() ? '#D9B84A' : '#C9A227';
+
+    {% if dept_counts %}
+    var deptCanvas = document.getElementById('deptChart');
+    if (deptCanvas) {
+      if (deptChart) deptChart.destroy();
+      deptChart = new Chart(deptCanvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: {{ dept_counts | map(attribute=0) | list | tojson }},
+          datasets: [{ label: 'Students', data: {{ dept_counts | map(attribute=1) | list | tojson }},
+                       backgroundColor: barColor, borderRadius: 4 }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } },
+                   scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+      });
+    }
+    {% endif %}
+
+    {% if sem_counts %}
+    var semCanvas = document.getElementById('semChart');
+    if (semCanvas) {
+      if (semChart) semChart.destroy();
+      semChart = new Chart(semCanvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: {{ sem_counts | map(attribute=0) | list | tojson }},
+          datasets: [{ label: 'Students', data: {{ sem_counts | map(attribute=1) | list | tojson }},
+                       backgroundColor: goldColor, borderRadius: 4 }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } },
+                   scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+      });
+    }
+    {% endif %}
+  }
+
+  function drawDonut() {
+    var canvas = document.getElementById('overviewDonut');
+    if (!canvas) return;
+    if (donutChart) donutChart.destroy();
+    donutChart = new Chart(canvas.getContext('2d'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Students', 'Exams', 'Departments', 'Subjects', 'Halls', 'Tickets Generated', 'Pending Tickets'],
+        datasets: [{
+          data: [
+            {{ stats.students }}, {{ stats.exams }}, {{ stats.departments }}, {{ stats.subjects }},
+            {{ stats.halls }}, {{ stats.tickets_generated }}, {{ stats.tickets_pending }}
+          ],
+          backgroundColor: [
+            getComputedStyle(document.documentElement).getPropertyValue('--tile-students').trim(),
+            getComputedStyle(document.documentElement).getPropertyValue('--tile-exams').trim(),
+            getComputedStyle(document.documentElement).getPropertyValue('--tile-departments').trim(),
+            getComputedStyle(document.documentElement).getPropertyValue('--tile-subjects').trim(),
+            getComputedStyle(document.documentElement).getPropertyValue('--tile-halls').trim(),
+            getComputedStyle(document.documentElement).getPropertyValue('--tile-generated').trim(),
+            getComputedStyle(document.documentElement).getPropertyValue('--tile-pending').trim()
+          ],
+          borderWidth: 0,
+          hoverOffset: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        cutout: '72%',
+        plugins: { legend: { display: false }, tooltip: { enabled: true } }
+      }
+    });
+  }
+
+  window.__redrawDashboardCharts = function () { drawBarCharts(); drawDonut(); };
+  drawBarCharts();
+  drawDonut();
+})();
+</script>
+{% endblock %}

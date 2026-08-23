@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}My Hall Tickets{% endblock %}
+{% block content %}
+<h1>Welcome, {{ student.name }}</h1>
+<p class="subtitle">{{ student.roll_no }} &middot; {{ student.course_label }}{% if student.section %} &middot; Section {{ student.section }}{% endif %}</p>
+
+{% if notifications %}
+<div class="card">
+  <div class="card-header">
+    <h2>📢 Announcements</h2>
+  </div>
+  {% for n in notifications %}
+  <div class="notification-item">
+    <div class="notif-title">{{ n.title }}</div>
+    <div class="notif-message">{{ n.message }}</div>
+    <div class="notif-date">{{ n.created_at.strftime('%d %b %Y') }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">
+    <h2>🎫 My Examinations</h2>
+  </div>
+  {% if allocations %}
+  <div class="table-scroll">
+  <table>
+    <tr><th>Exam</th><th>Dates</th><th>Hall</th><th>Seat</th><th>Ticket</th></tr>
+    {% for a in allocations %}
+    <tr>
+      <td>{{ a.exam.name }}</td>
+      <td>{% if a.exam.first_date %}{{ a.exam.first_date }}{% if a.exam.first_date != a.exam.last_date %} – {{ a.exam.last_date }}{% endif %}{% else %}—{% endif %}</td>
+      <td>{{ a.hall }}</td>
+      <td>{{ a.seat_no }}</td>
+      <td>
+        {% if a.ticket_generated %}
+        <a href="{{ url_for('student_download_ticket', allocation_id=a.id) }}" class="btn btn-sm">⬇️ Download</a>
+        {% else %}
+        <span class="badge badge-warning">⏳ Not yet generated</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon">🎫</span>
+    No exams have been allocated to you yet.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "admin_base.html" %}
+{% block title %}Generate Tickets{% endblock %}
+{% block content %}
+<h1>Hall Tickets</h1>
+<p class="subtitle">{{ exam.name }} &middot; {{ exam.course_label }} &middot; {{ allocations|length }} student(s) allocated</p>
+
+<div class="actions">
+  <form method="POST" style="display:inline;">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn" type="submit">Generate All Tickets (PDF + QR)</button>
+  </form>
+  <a href="{{ url_for('download_all_tickets', exam_id=exam.id) }}" class="btn btn-accent">Download All as ZIP</a>
+  <a href="{{ url_for('attendance_sheet', exam_id=exam.id) }}" class="btn btn-secondary">Attendance Sheet (PDF)</a>
+  <a href="{{ url_for('export_allocations', exam_id=exam.id) }}" class="btn btn-secondary">Export Seating (Excel)</a>
+  <a href="{{ url_for('scan_attendance', exam_id=exam.id) }}" class="btn btn-secondary">📷 Scan Attendance (QR)</a>
+  <a href="{{ url_for('allocate_seats', exam_id=exam.id) }}" class="btn btn-secondary">Re-allocate Seats</a>
+</div>
+
+{% if not mail_configured %}
+<div class="flash flash-error" style="margin-bottom:20px;">
+  Email is not set up yet — set <code>MAIL_SERVER</code>, <code>MAIL_USERNAME</code> and <code>MAIL_PASSWORD</code>
+  as environment variables to enable "Email Ticket" buttons. See the README for details.
+</div>
+{% else %}
+<div class="actions">
+  <form method="POST" action="{{ url_for('email_all_tickets', exam_id=exam.id) }}"
+        onsubmit="return confirm('Email every generated ticket to its student (where an email address is on file)?');">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-accent" type="submit">✉️ Email All Tickets</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  {% if allocations %}
+  <div class="table-scroll">
+  <table>
+    <tr><th>Roll No</th><th>Name</th><th>Hall</th><th>Seat</th><th>Status</th><th>Attendance</th><th></th></tr>
+    {% for a in allocations %}
+    <tr>
+      <td>{{ a.student.roll_no }}</td>
+      <td>{{ a.student.name }}</td>
+      <td>{{ a.hall }}</td>
+      <td>{{ a.seat_no }}</td>
+      <td>
+        {% if a.ticket_generated %}
+          <span class="badge badge-yes">Generated</span>
+        {% else %}
+          <span class="badge badge-no">Pending</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if a.attendance_marked %}
+          <span class="badge badge-yes">Present</span>
+        {% else %}
+          <span class="badge badge-no">—</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if a.ticket_generated %}
+        <a href="{{ url_for('download_ticket', filename=a.ticket_filename) }}" class="btn btn-sm">Download</a>
+        {% if mail_configured %}
+        <form action="{{ url_for('email_ticket', exam_id=exam.id, allocation_id=a.id) }}" method="POST" style="display:inline;">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-secondary" type="submit" {% if not a.student.email %}disabled title="No email on file"{% endif %}>Email</button>
+        </form>
+        {% endif %}
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon">🎫</span>
+    No students allocated yet. <a href="{{ url_for('allocate_seats', exam_id=exam.id) }}">Allocate seats first</a>.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

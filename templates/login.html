@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Login - Hall Ticket System{% endblock %}
+{% block content %}
+<div class="login-wrap">
+  <div class="login-icon">🎓</div>
+  <h1>Admin Login</h1>
+  <p class="subtitle">Hall Ticket Generation System</p>
+  <form class="stacked" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Username</label>
+    <input type="text" name="username" required autofocus placeholder="Enter your username">
+    <label>Password</label>
+    <input type="password" name="password" required placeholder="Enter your password">
+    <button class="btn" type="submit">Log In</button>
+  </form>
+  <div class="login-links">
+    <a href="{{ url_for('student_login') }}">Student login</a>
+    <span class="divider">·</span>
+    <a href="{{ url_for('faculty_login') }}">Faculty login</a>
+  </div>
+</div>
+{% endblock %}

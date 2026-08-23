@@ -1,0 +1,69 @@
+{% extends "admin_base.html" %}
+{% block title %}Faculty Accounts{% endblock %}
+{% block content %}
+<h1>Faculty Accounts</h1>
+<p class="subtitle">Manage invigilator/faculty logins. Assign them to exam halls from an exam's "Invigilators" page.</p>
+
+<div class="card">
+  <h2>Existing Faculty</h2>
+  {% if faculty_members %}
+  <div class="table-scroll">
+  <table>
+    <tr><th>Username</th><th>Name</th><th>Email</th><th>Department</th><th></th></tr>
+    {% for f in faculty_members %}
+    <tr>
+      <td>{{ f.username }}</td>
+      <td>{{ f.name }}</td>
+      <td>{{ f.email or '-' }}</td>
+      <td>{{ f.department.code if f.department else '-' }}</td>
+      <td>
+        {% if current_user.is_super_admin %}
+        <form action="{{ url_for('delete_faculty', faculty_id=f.id) }}" method="POST" style="display:inline;"
+              onsubmit="return confirm('Remove this faculty account?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-danger" type="submit">Remove</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon">👨‍🏫</span>
+    No faculty accounts yet.
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Add Faculty Account</h2>
+  <form class="stacked" method="POST" action="{{ url_for('new_faculty') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Username</label>
+    <input type="text" name="username" required>
+
+    <label>Full Name</label>
+    <input type="text" name="name" required>
+
+    <label>Email (optional)</label>
+    <input type="email" name="email">
+
+    <label>Department (optional)</label>
+    <select name="department_id">
+      <option value="">-- None --</option>
+      {% for d in departments %}
+      <option value="{{ d.id }}">{{ d.name }} ({{ d.code }})</option>
+      {% endfor %}
+    </select>
+
+    <label>Password (min 6 characters)</label>
+    <input type="password" name="password" required minlength="6">
+
+    <div style="margin-top:20px;">
+      <button class="btn" type="submit">Create Faculty Account</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

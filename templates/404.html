@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Page Not Found</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script>
+  (function() {
+    var saved = localStorage.getItem('htsTheme');
+    if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  })();
+</script>
+</head>
+<body>
+<div class="container">
+  <div class="card verify-card">
+    <div class="verify-status-bad">404 — Page Not Found</div>
+    <p style="color:var(--muted); margin-top:12px;">
+      The page you're looking for doesn't exist, or you may not have permission to view it.
+    </p>
+    <a href="/" class="btn" style="margin-top:16px; display:inline-block;">Go to Dashboard</a>
+  </div>
+</div>
+</body>
+</html>

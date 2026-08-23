@@ -1,0 +1,26 @@
+{% extends "admin_base.html" %}
+{% block title %}{{ 'Edit Hall' if hall else 'New Hall' }}{% endblock %}
+{% block content %}
+<h1>{{ 'Edit Hall' if hall else 'New Hall' }}</h1>
+<div class="card">
+  <form class="stacked" method="POST">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Hall Name</label>
+    <input type="text" name="name" required value="{{ hall.name if hall else '' }}" placeholder="e.g. Hall A">
+
+    <label>Seating Capacity</label>
+    <input type="number" name="capacity" min="1" required value="{{ hall.capacity if hall else 30 }}">
+
+    <label>Building (optional)</label>
+    <input type="text" name="building" value="{{ hall.building if hall else '' }}" placeholder="e.g. Main Block">
+
+    <label>Floor (optional)</label>
+    <input type="text" name="floor" value="{{ hall.floor if hall else '' }}" placeholder="e.g. 2nd Floor">
+
+    <div style="margin-top:22px;">
+      <button class="btn" type="submit">{{ 'Save Changes' if hall else 'Add Hall' }}</button>
+      <a href="{{ url_for('halls') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

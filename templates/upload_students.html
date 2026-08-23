@@ -1,0 +1,54 @@
+{% extends "admin_base.html" %}
+{% block title %}Bulk Import Students{% endblock %}
+{% block content %}
+<h1>Bulk Import Students</h1>
+<p class="subtitle">Upload a CSV or Excel file to add many students at once</p>
+
+{% if not departments %}
+<div class="flash flash-error">
+  No departments exist yet. <a href="{{ url_for('departments') }}">Add departments</a> first if you want
+  imported students matched to a department automatically — otherwise they'll import with no department set.
+</div>
+{% endif %}
+
+<div class="card">
+  <form class="stacked" method="POST" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>File (.csv or .xlsx)</label>
+    <input type="file" name="file" accept=".csv,.xlsx,.xls" required>
+    <p class="help-text">
+      Required columns: <code>roll_no</code>, <code>name</code>.
+      Optional columns: <code>department_code</code>, <code>semester_number</code>, <code>section</code>, <code>email</code>, <code>phone</code>.
+      Column names are case-insensitive. <code>department_code</code> must match an existing department's code exactly
+      (e.g. CSE), and <code>semester_number</code> must match an existing semester's number (e.g. 5).
+      Duplicate roll numbers are skipped automatically.
+      (Photos aren't included in bulk import — add them individually, or the ticket will show a placeholder.)
+    </p>
+    <div style="margin-top:18px;">
+      <button class="btn" type="submit">Import Students</button>
+      <a href="{{ url_for('students') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Sample CSV format</h2>
+  <div class="table-scroll">
+  <table>
+    <tr><th>roll_no</th><th>name</th><th>department_code</th><th>semester_number</th><th>section</th><th>email</th><th>phone</th></tr>
+    <tr><td>CSE001</td><td>Aisha Rao</td><td>CSE</td><td>5</td><td>A</td><td>aisha@example.com</td><td>9876543210</td></tr>
+    <tr><td>CSE002</td><td>Rohan Mehta</td><td>CSE</td><td>5</td><td>A</td><td>rohan@example.com</td><td>9876543211</td></tr>
+  </table>
+  </div>
+  {% if departments %}
+  <p class="help-text" style="margin-top:12px;">
+    Available department codes: {% for d in departments %}<span class="chip">{{ d.code }}</span>{% endfor %}
+  </p>
+  {% endif %}
+  {% if semesters %}
+  <p class="help-text">
+    Available semester numbers: {% for s in semesters %}<span class="chip">{{ s.number }}</span>{% endfor %}
+  </p>
+  {% endif %}
+</div>
+{% endblock %}

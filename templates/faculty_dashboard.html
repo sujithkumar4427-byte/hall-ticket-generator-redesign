@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}My Rooms{% endblock %}
+{% block content %}
+<h1>Welcome, {{ faculty.name }}</h1>
+<p class="subtitle">Your invigilation assignments</p>
+
+<div class="card">
+  <div class="card-header">
+    <h2>🏫 Assigned Rooms</h2>
+  </div>
+  {% if assignments %}
+  <div class="table-scroll">
+  <table>
+    <tr><th>Exam</th><th>Dates</th><th>Hall</th><th></th></tr>
+    {% for a in assignments %}
+    <tr>
+      <td>{{ a.exam.name }}</td>
+      <td>{% if a.exam.first_date %}{{ a.exam.first_date }}{% if a.exam.first_date != a.exam.last_date %} – {{ a.exam.last_date }}{% endif %}{% else %}—{% endif %}</td>
+      <td>{{ a.exam_hall.name }}</td>
+      <td>
+        <a href="{{ url_for('faculty_room_roster', exam_id=a.exam_id, hall_id=a.exam_hall_id) }}" class="btn btn-sm btn-secondary">📋 View Roster</a>
+        <a href="{{ url_for('faculty_scan', exam_id=a.exam_id, hall_id=a.exam_hall_id) }}" class="btn btn-sm">📷 Scan Attendance</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon">🏫</span>
+    You have no invigilation assignments yet.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

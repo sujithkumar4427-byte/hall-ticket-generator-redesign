@@ -1,0 +1,51 @@
+{% extends "admin_base.html" %}
+{% block title %}Departments{% endblock %}
+{% block content %}
+<h1>Departments</h1>
+<p class="subtitle">Manage academic departments used across students, subjects, and exams</p>
+
+<div class="card">
+  <h2>Existing Departments</h2>
+  {% if departments %}
+  <div class="table-scroll">
+  <table>
+    <tr><th>Code</th><th>Name</th><th></th></tr>
+    {% for d in departments %}
+    <tr>
+      <td>{{ d.code }}</td>
+      <td>{{ d.name }}</td>
+      <td>
+        {% if current_user.is_super_admin %}
+        <form action="{{ url_for('delete_department', dept_id=d.id) }}" method="POST" style="display:inline;"
+              onsubmit="return confirm('Delete this department? Students/subjects that reference it will show no department.');">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-danger" type="submit">Delete</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon">🏛️</span>
+    No departments yet.
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Add Department</h2>
+  <form class="stacked" method="POST" action="{{ url_for('new_department') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Department Name</label>
+    <input type="text" name="name" required placeholder="e.g. Computer Science &amp; Engineering">
+    <label>Department Code</label>
+    <input type="text" name="code" required placeholder="e.g. CSE" style="text-transform:uppercase;">
+    <div style="margin-top:18px;">
+      <button class="btn" type="submit">Add Department</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

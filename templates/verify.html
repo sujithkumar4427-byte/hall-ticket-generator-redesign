@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ticket Verification</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script>
+  (function() {
+    var saved = localStorage.getItem('htsTheme');
+    if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  })();
+</script>
+</head>
+<body>
+<div class="container">
+  <div class="card verify-card">
+    {% if found %}
+      <div class="verify-status-ok">✅ Valid Hall Ticket</div>
+      <div class="verify-details">
+        <div><strong>Name:</strong> {{ student.name }}</div>
+        <div><strong>Roll No / USN:</strong> {{ student.roll_no }}</div>
+        <div><strong>Department:</strong> {{ student.department.name if student.department else '-' }}</div>
+        <div><strong>Semester:</strong> {{ student.semester.label if student.semester else '-' }}</div>
+        <div><strong>Exam:</strong> {{ exam.name }}</div>
+        <div><strong>Exam Dates:</strong> {{ exam.first_date }}{% if exam.first_date != exam.last_date %} to {{ exam.last_date }}{% endif %}</div>
+        <div><strong>Center:</strong> {{ exam.venue }}</div>
+        <div><strong>Hall:</strong> {{ allocation.hall }}</div>
+        <div><strong>Seat:</strong> {{ allocation.seat_no }}</div>
+      </div>
+    {% else %}
+      <div class="verify-status-bad">❌ Ticket Not Found</div>
+      <p style="color:#6B7280; margin-top:12px;">This verification code does not match any issued hall ticket.</p>
+    {% endif %}
+  </div>
+</div>
+</body>
+</html>

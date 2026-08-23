@@ -1,0 +1,73 @@
+{% extends "admin_base.html" %}
+{% block title %}Invigilators — {{ exam.name }}{% endblock %}
+{% block content %}
+<h1>Invigilators</h1>
+<p class="subtitle">{{ exam.name }} &middot; {{ exam.course_label }}</p>
+
+<div class="card">
+  <h2>Current Assignments</h2>
+  {% if assignments %}
+  <div class="table-scroll">
+  <table>
+    <tr><th>Hall</th><th>Faculty</th><th></th></tr>
+    {% for a in assignments %}
+    <tr>
+      <td>{{ a.exam_hall.name }}</td>
+      <td>{{ a.faculty.name }} ({{ a.faculty.username }})</td>
+      <td>
+        <form action="{{ url_for('delete_invigilator_assignment', exam_id=exam.id, assignment_id=a.id) }}"
+              method="POST" style="display:inline;" onsubmit="return confirm('Remove this assignment?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-danger" type="submit">Remove</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon">👨‍🏫</span>
+    No invigilators assigned yet.
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Assign an Invigilator</h2>
+  {% if not used_halls %}
+  <div class="empty-state">
+    No halls have been used for this exam yet. <a href="{{ url_for('allocate_seats', exam_id=exam.id) }}">Allocate seats first</a>
+    so there's a hall to assign someone to.
+  </div>
+  {% elif not all_faculty %}
+  <div class="empty-state">
+    No faculty accounts exist yet. <a href="{{ url_for('faculty_list') }}">Add a faculty account</a> first.
+  </div>
+  {% else %}
+  <form class="stacked" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Hall</label>
+    <select name="exam_hall_id" required>
+      <option value="">-- Select Hall --</option>
+      {% for h in used_halls %}
+      <option value="{{ h.id }}">{{ h.name }}</option>
+      {% endfor %}
+    </select>
+
+    <label>Faculty</label>
+    <select name="faculty_id" required>
+      <option value="">-- Select Faculty --</option>
+      {% for f in all_faculty %}
+      <option value="{{ f.id }}">{{ f.name }} ({{ f.username }})</option>
+      {% endfor %}
+    </select>
+
+    <div style="margin-top:18px;">
+      <button class="btn" type="submit">Assign</button>
+      <a href="{{ url_for('exams') }}" class="btn btn-secondary">Back to Exams</a>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
