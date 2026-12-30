@@ -15,7 +15,7 @@ from werkzeug.utils import secure_filename
 from config import Config
 from models import (db, Admin, Exam, Student, Allocation, ExamHall, Department, Semester,
                      Subject, ExamSubject, Faculty, InvigilatorAssignment, Notification, AuditLog,
-                     ROLES, ROLE_SUPER_ADMIN, EXAM_TYPES)
+                     EligibilityRule, ROLES, ROLE_SUPER_ADMIN, EXAM_TYPES)
 from utils import (generate_qr_image, build_hall_ticket_pdf, build_attendance_sheet_pdf,
                     send_ticket_email, send_plain_email)
 
@@ -667,6 +667,58 @@ def delete_subject(subject_id):
 # ---------------------------------------------------------------------------
 # Exams CRUD
 # ---------------------------------------------------------------------------
+
+@app.route("/exams/<int:exam_id>/eligibility-rules", methods=["GET", "POST"])
+@super_admin_required
+def eligibility_rules(exam_id):
+    exam = Exam.query.get_or_404(exam_id)
+    rule = EligibilityRule.query.filter_by(exam_id=exam_id).first()
+
+    if request.method == "POST":
+        attendance_enabled = request.form.get("attendance_enabled") == "on"
+        cie_enabled = request.form.get("cie_enabled") == "on"
+
+        try:
+            minimum_attendance = (
+                float(request.form.get("minimum_attendance", ""))
+                if attendance_enabled else None
+            )
+            minimum_cie_marks = (
+                float(request.form.get("minimum_cie_marks", ""))
+                if cie_enabled else None
+            )
+        except (ValueError, TypeError):
+            flash("Enter valid numeric attendance and CIE thresholds.", "error")
+            return redirect(url_for("eligibility_rules", exam_id=exam_id))
+
+        if attendance_enabled and not 0 <= minimum_attendance <= 100:
+            flash("Minimum attendance must be between 0 and 100.", "error")
+            return redirect(url_for("eligibility_rules", exam_id=exam_id))
+
+        if cie_enabled and not 0 <= minimum_cie_marks <= 100:
+            flash("Minimum CIE marks must be between 0 and 100.", "error")
+            return redirect(url_for("eligibility_rules", exam_id=exam_id))
+
+        if rule is None:
+            rule = EligibilityRule(exam_id=exam_id, created_by=current_user.id)
+            db.session.add(rule)
+
+        rule.attendance_enabled = attendance_enabled
+        rule.minimum_attendance = minimum_attendance
+        rule.cie_enabled = cie_enabled
+        rule.minimum_cie_marks = minimum_cie_marks
+        rule.fee_check_enabled = request.form.get("fee_check_enabled") == "on"
+        rule.subject_check_enabled = request.form.get("subject_check_enabled") == "on"
+        rule.backlog_check_enabled = request.form.get("backlog_check_enabled") == "on"
+        rule.updated_at = datetime.utcnow()
+
+        db.session.commit()
+        flash("Eligibility rules saved successfully.", "success")
+        return redirect(url_for("eligibility_rules", exam_id=exam_id))
+
+    return render_template("eligibility_rules.html", exam=exam, rule=rule)
+
+
 @app.route("/exams")
 @admin_required
 def exams():

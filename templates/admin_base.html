@@ -39,6 +39,10 @@
       <a href="{{ url_for('exams') }}" class="sb-link {{ 'active' if request.endpoint in ['exams','new_exam','edit_exam'] }}">
         {{ icons.icon('file-text') }}<span class="sb-link-label">Exams</span>
       </a>
+      <a href="{{ url_for('exams') }}" class="sb-link">
+  {{ icons.icon('check-circle') }}
+  <span class="sb-link-label">Eligibility Management</span>
+</a>
       <a href="{{ url_for('exams') }}#allocate" class="sb-link {{ 'active' if request.endpoint == 'allocate_seats' }}">
         {{ icons.icon('grid') }}<span class="sb-link-label">Seat Allocations</span>
       </a>

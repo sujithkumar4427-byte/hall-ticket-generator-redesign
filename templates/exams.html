@@ -22,6 +22,7 @@
       <td>{{ exam.subjects|length }}</td>
       <td>{{ exam.venue }}</td>
       <td>
+        <a href="{{ url_for('eligibility_rules', exam_id=exam.id) }}" class="btn btn-sm btn-secondary">Eligibility Rules</a>
         <a href="{{ url_for('allocate_seats', exam_id=exam.id) }}" class="btn btn-sm btn-secondary">Allocate Seats</a>
         <a href="{{ url_for('generate_tickets', exam_id=exam.id) }}" class="btn btn-sm">Tickets</a>
         <a href="{{ url_for('exam_invigilators', exam_id=exam.id) }}" class="btn btn-sm btn-secondary">Invigilators</a>

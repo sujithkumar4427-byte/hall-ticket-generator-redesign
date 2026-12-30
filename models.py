@@ -263,3 +263,251 @@ class Allocation(db.Model):
     __table_args__ = (
         db.UniqueConstraint("student_id", "exam_id", name="uq_student_exam"),
     )
+
+# ---------------------------------------------------------------------------
+# Eligibility Management
+# ---------------------------------------------------------------------------
+
+class ExamRegistration(db.Model):
+    """A student's application for a particular examination."""
+    __tablename__ = "exam_registrations"
+
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey("students.id"), nullable=False)
+    exam_id = db.Column(db.Integer, db.ForeignKey("exams.id"), nullable=False)
+
+    registration_number = db.Column(db.String(50), unique=True, nullable=True)
+    registration_date = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    fee_status = db.Column(db.String(20), default="pending", nullable=False)
+    application_status = db.Column(db.String(20), default="submitted", nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    student = db.relationship("Student")
+    exam = db.relationship("Exam")
+    subjects = db.relationship(
+        "ExamRegistrationSubject",
+        backref="registration",
+        cascade="all, delete-orphan"
+    )
+
+    __table_args__ = (
+        db.UniqueConstraint("student_id", "exam_id", name="uq_exam_registration"),
+    )
+
+
+class ExamRegistrationSubject(db.Model):
+    """Papers selected by a student in an examination application."""
+    __tablename__ = "exam_registration_subjects"
+
+    id = db.Column(db.Integer, primary_key=True)
+    registration_id = db.Column(
+        db.Integer, db.ForeignKey("exam_registrations.id"), nullable=False
+    )
+    exam_subject_id = db.Column(
+        db.Integer, db.ForeignKey("exam_subjects.id"), nullable=False
+    )
+    subject_type = db.Column(db.String(20), default="regular", nullable=False)
+    registration_status = db.Column(
+        db.String(20), default="registered", nullable=False
+    )
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    exam_subject = db.relationship("ExamSubject")
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "registration_id", "exam_subject_id",
+            name="uq_registration_exam_subject"
+        ),
+    )
+
+
+class EligibilityRule(db.Model):
+    """Configurable eligibility criteria for an examination."""
+    __tablename__ = "eligibility_rules"
+
+    id = db.Column(db.Integer, primary_key=True)
+    exam_id = db.Column(
+        db.Integer, db.ForeignKey("exams.id"), nullable=False, unique=True
+    )
+
+    attendance_enabled = db.Column(db.Boolean, default=False, nullable=False)
+    minimum_attendance = db.Column(db.Float, nullable=True)
+
+    cie_enabled = db.Column(db.Boolean, default=False, nullable=False)
+    minimum_cie_marks = db.Column(db.Float, nullable=True)
+
+    fee_check_enabled = db.Column(db.Boolean, default=True, nullable=False)
+    subject_check_enabled = db.Column(db.Boolean, default=True, nullable=False)
+    backlog_check_enabled = db.Column(db.Boolean, default=True, nullable=False)
+
+    created_by = db.Column(db.Integer, db.ForeignKey("admins.id"), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = db.Column(
+        db.DateTime, default=datetime.utcnow,
+        onupdate=datetime.utcnow, nullable=False
+    )
+
+    exam = db.relationship("Exam")
+    creator = db.relationship("Admin", foreign_keys=[created_by])
+
+
+class StudentEligibility(db.Model):
+    """Overall eligibility evaluation for one examination registration."""
+    __tablename__ = "student_eligibilities"
+
+    id = db.Column(db.Integer, primary_key=True)
+    registration_id = db.Column(
+        db.Integer, db.ForeignKey("exam_registrations.id"),
+        nullable=False, unique=True
+    )
+    student_id = db.Column(db.Integer, db.ForeignKey("students.id"), nullable=False)
+    exam_id = db.Column(db.Integer, db.ForeignKey("exams.id"), nullable=False)
+
+    attendance_status = db.Column(db.String(20), default="pending", nullable=False)
+    cie_status = db.Column(db.String(20), default="pending", nullable=False)
+    fee_status = db.Column(db.String(20), default="pending", nullable=False)
+    subject_status = db.Column(db.String(20), default="pending", nullable=False)
+
+    overall_status = db.Column(db.String(20), default="pending", nullable=False)
+    approval_status = db.Column(db.String(20), default="pending", nullable=False)
+
+    checked_at = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = db.Column(
+        db.DateTime, default=datetime.utcnow,
+        onupdate=datetime.utcnow, nullable=False
+    )
+
+    registration = db.relationship("ExamRegistration")
+    student = db.relationship("Student")
+    exam = db.relationship("Exam")
+
+    subject_results = db.relationship(
+        "SubjectEligibility",
+        backref="eligibility",
+        cascade="all, delete-orphan"
+    )
+
+    evidence = db.relationship(
+        "EligibilityEvidence",
+        backref="eligibility",
+        cascade="all, delete-orphan",
+        foreign_keys="EligibilityEvidence.eligibility_id"
+    )
+
+    approvals = db.relationship(
+        "EligibilityApproval",
+        backref="eligibility",
+        cascade="all, delete-orphan"
+    )
+
+    audit_entries = db.relationship(
+        "EligibilityAuditLog",
+        backref="eligibility",
+        cascade="all, delete-orphan"
+    )
+
+    __table_args__ = (
+        db.UniqueConstraint("student_id", "exam_id", name="uq_student_eligibility"),
+    )
+
+
+class SubjectEligibility(db.Model):
+    """Eligibility result for an individual registered examination paper."""
+    __tablename__ = "subject_eligibilities"
+
+    id = db.Column(db.Integer, primary_key=True)
+    eligibility_id = db.Column(
+        db.Integer, db.ForeignKey("student_eligibilities.id"), nullable=False
+    )
+    registration_subject_id = db.Column(
+        db.Integer,
+        db.ForeignKey("exam_registration_subjects.id"),
+        nullable=False
+    )
+
+    attendance_percentage = db.Column(db.Float, nullable=True)
+    cie_marks = db.Column(db.Float, nullable=True)
+    eligibility_status = db.Column(
+        db.String(20), default="pending", nullable=False
+    )
+    remarks = db.Column(db.Text, default="")
+    checked_at = db.Column(db.DateTime, nullable=True)
+
+    registration_subject = db.relationship("ExamRegistrationSubject")
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "eligibility_id", "registration_subject_id",
+            name="uq_subject_eligibility"
+        ),
+    )
+
+
+class EligibilityEvidence(db.Model):
+    """Documents and supporting evidence submitted for eligibility."""
+    __tablename__ = "eligibility_evidence"
+
+    id = db.Column(db.Integer, primary_key=True)
+    eligibility_id = db.Column(
+        db.Integer, db.ForeignKey("student_eligibilities.id"), nullable=False
+    )
+    subject_eligibility_id = db.Column(
+        db.Integer, db.ForeignKey("subject_eligibilities.id"), nullable=True
+    )
+
+    evidence_type = db.Column(db.String(50), nullable=False)
+    file_path = db.Column(db.String(255), nullable=True)
+    verification_status = db.Column(
+        db.String(20), default="pending", nullable=False
+    )
+
+    uploaded_by_admin_id = db.Column(
+        db.Integer, db.ForeignKey("admins.id"), nullable=True
+    )
+    verified_by_admin_id = db.Column(
+        db.Integer, db.ForeignKey("admins.id"), nullable=True
+    )
+    verified_at = db.Column(db.DateTime, nullable=True)
+    remarks = db.Column(db.Text, default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    subject_eligibility = db.relationship("SubjectEligibility")
+    uploaded_by = db.relationship("Admin", foreign_keys=[uploaded_by_admin_id])
+    verified_by = db.relationship("Admin", foreign_keys=[verified_by_admin_id])
+
+
+class EligibilityApproval(db.Model):
+    """Stores every administrator approval or rejection decision."""
+    __tablename__ = "eligibility_approvals"
+
+    id = db.Column(db.Integer, primary_key=True)
+    eligibility_id = db.Column(
+        db.Integer, db.ForeignKey("student_eligibilities.id"), nullable=False
+    )
+    approved_by = db.Column(db.Integer, db.ForeignKey("admins.id"), nullable=False)
+
+    approval_role = db.Column(db.String(30), nullable=False)
+    decision = db.Column(db.String(20), nullable=False)
+    remarks = db.Column(db.Text, default="")
+    approved_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    admin = db.relationship("Admin")
+
+
+class EligibilityAuditLog(db.Model):
+    """Records changes to eligibility and approval decisions."""
+    __tablename__ = "eligibility_audit_logs"
+
+    id = db.Column(db.Integer, primary_key=True)
+    eligibility_id = db.Column(
+        db.Integer, db.ForeignKey("student_eligibilities.id"), nullable=False
+    )
+    admin_id = db.Column(db.Integer, db.ForeignKey("admins.id"), nullable=True)
+
+    action = db.Column(db.String(100), nullable=False)
+    old_status = db.Column(db.String(30), default="")
+    new_status = db.Column(db.String(30), default="")
+    remarks = db.Column(db.Text, default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
