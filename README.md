@@ -1,11 +1,26 @@
 # 🎓 Hall Ticket Generation System
 
-\<p align="center">   A Web-Based College Examination Management System \</p>
+<p align="center">
+  <strong>A Web-Based College Examination Management System</strong>
+</p>
 
-\<p align="center">   \<a href="[https://hall-ticket-generator-redesign.onrender.com](https://hall-ticket-generator-redesign.onrender.com)">Live Demo\</a> ·   \<a href="[https://github.com/sujithkumar4427-byte/hall-ticket-generator-redesign](https://github.com/sujithkumar4427-byte/hall-ticket-generator-redesign)">GitHub Repository\</a> \</p>
+<p align="center">
+  <a href="https://hall-ticket-generator-redesign.onrender.com">
+    <strong>🚀 Live Demo</strong>
+  </a>
+  &nbsp; | &nbsp;
+  <a href="https://github.com/sujithkumar4427-byte/hall-ticket-generator-redesign">
+    <strong>📂 GitHub Repository</strong>
+  </a>
+</p>
 
-\<p align="center">   \<img src="[https://img.shields.io/badge/Python-3.13-blue?logo=python](https://img.shields.io/badge/Python-3.13-blue?logo=python)" />   \<img src="[https://img.shields.io/badge/Flask-3.0-black?logo=flask](https://img.shields.io/badge/Flask-3.0-black?logo=flask)" />   \<img src="[https://img.shields.io/badge/Database-SQLite-blue?logo=sqlite](https://img.shields.io/badge/Database-SQLite-blue?logo=sqlite)" />   \<img src="[https://img.shields.io/badge/Deployment-Render-purple](https://img.shields.io/badge/Deployment-Render-purple)" />   \<img src="[https://img.shields.io/badge/Tests-Pytest-green](https://img.shields.io/badge/Tests-Pytest-green)" /> \</p>
-
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.13-blue?logo=python" alt="Python">
+  <img src="https://img.shields.io/badge/Flask-3.0-black?logo=flask" alt="Flask">
+  <img src="https://img.shields.io/badge/Database-SQLite-blue?logo=sqlite" alt="SQLite">
+  <img src="https://img.shields.io/badge/Deployment-Render-purple" alt="Render">
+  <img src="https://img.shields.io/badge/Tests-Pytest-green" alt="Pytest">
+</p>
 ## 📌 Project Overview
 
 The **Hall Ticket Generation System** is a centralized, web-based college examination management application developed using Python Flask and SQLite.
