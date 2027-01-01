@@ -635,6 +635,125 @@ def new_subject():
 
 
 @app.route("/subjects/<int:subject_id>/edit", methods=["GET", "POST"])
+
+@app.route("/subjects/import", methods=["GET", "POST"])
+@admin_required
+def import_subjects():
+    if request.method == "POST":
+        file = request.files.get("file")
+
+        if not file or not file.filename.lower().endswith(".csv"):
+            flash("Please upload a CSV file.", "error")
+            return redirect(url_for("import_subjects"))
+
+        try:
+            df = pd.read_csv(file)
+            df.columns = [
+                str(c).strip().lower().replace(" ", "_")
+                for c in df.columns
+            ]
+        except Exception as e:
+            flash(f"Could not read CSV file: {e}", "error")
+            return redirect(url_for("import_subjects"))
+
+        required = {
+            "semester_number",
+            "subject_code",
+            "department_code",
+            "subject_name"
+        }
+
+        missing = required - set(df.columns)
+        if missing:
+            flash(
+                f"Missing columns: {', '.join(sorted(missing))}",
+                "error"
+            )
+            return redirect(url_for("import_subjects"))
+
+        departments = {
+            d.code.strip().upper(): d
+            for d in Department.query.all()
+        }
+        semesters = {
+            s.number: s
+            for s in Semester.query.all()
+        }
+
+        added = 0
+        skipped = 0
+        errors = []
+
+        seen_codes = set()
+
+        for index, row in df.iterrows():
+            line = index + 2
+
+            code = str(row["subject_code"]).strip().upper()
+            name = str(row["subject_name"]).strip()
+            dept_code = str(row["department_code"]).strip().upper()
+
+            try:
+                sem_number = int(float(row["semester_number"]))
+            except (ValueError, TypeError):
+                errors.append(f"Row {line}: Invalid semester number.")
+                continue
+
+            if not code or code.lower() == "nan" or not name or name.lower() == "nan":
+                errors.append(f"Row {line}: Subject code or name is missing.")
+                continue
+
+            department = departments.get(dept_code)
+            semester = semesters.get(sem_number)
+
+            if not department:
+                errors.append(f"Row {line}: Department '{dept_code}' not found.")
+                continue
+
+            if not semester:
+                errors.append(f"Row {line}: Semester {sem_number} not found.")
+                continue
+
+            key = (code, department.id)
+
+            if key in seen_codes or Subject.query.filter_by(
+                code=code,
+                department_id=department.id
+            ).first():
+                skipped += 1
+                continue
+
+            seen_codes.add(key)
+
+            db.session.add(Subject(
+                name=name,
+                code=code,
+                department_id=department.id,
+                semester_id=semester.id
+            ))
+            added += 1
+
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            flash("Import failed. No subjects were saved.", "error")
+            return redirect(url_for("import_subjects"))
+
+        flash(
+            f"Import finished: {added} added, {skipped} duplicates skipped, "
+            f"{len(errors)} invalid rows.",
+            "success" if not errors else "warning"
+        )
+
+        for error in errors[:10]:
+            flash(error, "error")
+
+        return redirect(url_for("subjects"))
+
+    return render_template("import_subjects.html")
+
+@app.route("/subjects/<int:subject_id>/edit", methods=["GET", "POST"])
 @admin_required
 def edit_subject(subject_id):
     subject = Subject.query.get_or_404(subject_id)

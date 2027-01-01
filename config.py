@@ -16,9 +16,8 @@ class Config:
 
     MAX_CONTENT_LENGTH = 20 * 1024 * 1024  # 20 MB uploads
 
-    # Institution branding — customize these
-    INSTITUTION_NAME = "ABC Institute of Technology"
-    INSTITUTION_ADDRESS = "123 Education Lane, City - 000001"
+    INSTITUTION_NAME = "Rao Bahadur Y. Mahabaleswarappa Engineering College"
+    INSTITUTION_ADDRESS = "Ballari, Karnataka, India"
 
     # Email (SMTP) settings — set these as environment variables before running.
     # Example for Gmail: MAIL_SERVER=smtp.gmail.com, MAIL_PORT=587, MAIL_USE_TLS=true,

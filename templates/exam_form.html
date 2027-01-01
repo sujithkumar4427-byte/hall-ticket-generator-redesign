@@ -1,142 +1,614 @@
+
 {% extends "admin_base.html" %}
-{% block title %}{{ 'Edit Exam' if exam else 'New Exam' }}{% endblock %}
+{% block title %}{{ 'Edit Exam' if exam else 'Create Examination' }}{% endblock %}
+
 {% block content %}
-<h1>{{ 'Edit Exam' if exam else 'New Exam' }}</h1>
+<style>
+.exam-page {
+    max-width: 1250px;
+    margin: 0 auto;
+}
 
-{% if not subjects %}
-<div class="flash flash-error">
-  No subjects exist yet. <a href="{{ url_for('new_subject') }}">Add subjects</a> first so you can build a timetable for this exam.
-</div>
-{% endif %}
+.exam-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+}
 
-<div class="card">
-  <form class="stacked" method="POST" id="examForm">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label>Examination Name</label>
-    <input type="text" name="name" required value="{{ exam.name if exam else '' }}"
-           placeholder="e.g. End Semester Examinations — Nov 2026">
+.exam-heading h1 {
+    margin: 0 0 6px;
+    font-size: 1.8rem;
+    font-weight: 750;
+}
 
-    <label>Exam Type</label>
-    <select name="exam_type">
-      {% for t in exam_types %}
-      <option value="{{ t }}" {% if exam and exam.exam_type == t %}selected{% elif not exam and t == exam_types[1] %}selected{% endif %}>{{ t }}</option>
-      {% endfor %}
-    </select>
+.exam-heading p {
+    margin: 0;
+    color: var(--muted);
+}
 
-    <label>Department (optional — leave blank if this exam spans all departments)</label>
-    <select name="department_id">
-      <option value="">-- All Departments --</option>
-      {% for d in departments %}
-      <option value="{{ d.id }}" {% if exam and exam.department_id == d.id %}selected{% endif %}>{{ d.name }} ({{ d.code }})</option>
-      {% endfor %}
-    </select>
+.exam-back {
+    text-decoration: none;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: var(--card-bg);
+}
 
-    <label>Semester (optional — leave blank if this exam spans all semesters)</label>
-    <select name="semester_id">
-      <option value="">-- All Semesters --</option>
-      {% for s in semesters %}
-      <option value="{{ s.id }}" {% if exam and exam.semester_id == s.id %}selected{% endif %}>{{ s.label }}</option>
-      {% endfor %}
-    </select>
+.exam-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 26px;
+    box-shadow: var(--shadow-sm);
+}
 
-    <label>Examination Center / Venue</label>
-    <input type="text" name="venue" required value="{{ exam.venue if exam else '' }}" placeholder="e.g. Main Examination Block">
+.exam-section {
+    margin-bottom: 28px;
+}
 
-    <label>Reporting Time (optional)</label>
-    <input type="text" name="reporting_time" value="{{ exam.reporting_time if exam else '' }}"
-           placeholder="e.g. 30 minutes before each paper">
+.exam-section-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 15px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+}
 
-    <label>Special Instructions (optional — overrides default instructions on the ticket)</label>
-    <textarea name="instructions" placeholder="One instruction per line...">{{ exam.instructions if exam else '' }}</textarea>
+.exam-section-icon {
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--primary);
+    font-size: 20px;
+    flex-shrink: 0;
+}
 
-    <label style="margin-top:24px;">Subject-wise Timetable</label>
-    <p class="help-text">Add one row per paper. Every row appears on the student's hall ticket.</p>
+.exam-section-heading h2 {
+    margin: 0;
+    font-size: 1.05rem;
+}
 
-    <div id="subjectRows"></div>
-    <button type="button" class="btn btn-sm btn-secondary" id="addSubjectRow" style="margin-top:8px;">+ Add Subject</button>
+.exam-section-heading p {
+    margin: 3px 0 0;
+    color: var(--muted);
+    font-size: .82rem;
+}
 
-    <div style="margin-top:22px;">
-      <button class="btn" type="submit">{{ 'Save Changes' if exam else 'Create Exam' }}</button>
-      <a href="{{ url_for('exams') }}" class="btn btn-secondary">Cancel</a>
+.exam-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 19px 22px;
+}
+
+.exam-field {
+    min-width: 0;
+}
+
+.exam-field.full-width {
+    grid-column: 1 / -1;
+}
+
+.exam-field label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: .88rem;
+    font-weight: 650;
+    color: var(--text);
+}
+
+.exam-field input,
+.exam-field select,
+.exam-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 11px 13px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: .9rem;
+}
+
+.exam-field textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+
+.exam-field input:focus,
+.exam-field select:focus,
+.exam-field textarea:focus {
+    outline: none;
+    border-color: var(--primary-light);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .10);
+}
+
+.exam-field small {
+    display: block;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: .76rem;
+}
+
+.subject-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.subject-toolbar p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: .82rem;
+}
+
+.subject-count {
+    color: var(--muted);
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+.subject-row {
+    display: grid;
+    grid-template-columns: minmax(180px, 1.5fr) repeat(3, minmax(130px, 1fr)) 42px;
+    gap: 10px;
+    align-items: end;
+    padding: 16px;
+    margin-bottom: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.subject-field label {
+    display: block;
+    font-size: .76rem;
+    font-weight: 650;
+    margin-bottom: 7px;
+    color: var(--muted);
+}
+
+.subject-field select,
+.subject-field input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    min-height: 42px;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--text);
+    font: inherit;
+    font-size: .82rem;
+}
+
+.remove-subject {
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--card-bg);
+    color: #dc4545;
+    cursor: pointer;
+    font-size: 18px;
+}
+
+.remove-subject:hover {
+    background: rgba(220, 69, 69, .10);
+}
+
+.exam-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 22px;
+    margin-top: 26px;
+    border-top: 1px solid var(--border);
+}
+
+.exam-actions .btn {
+    min-height: 43px;
+    padding: 11px 22px;
+    border-radius: 9px;
+}
+
+.exam-alert {
+    margin-bottom: 20px;
+}
+
+@media (max-width: 850px) {
+    .subject-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .remove-subject {
+        width: 100%;
+    }
+}
+
+@media (max-width: 600px) {
+    .exam-card {
+        padding: 17px;
+    }
+
+    .exam-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .exam-field.full-width {
+        grid-column: auto;
+    }
+
+    .subject-row {
+        grid-template-columns: 1fr;
+    }
+
+    .exam-heading h1 {
+        font-size: 1.45rem;
+    }
+
+    .exam-actions {
+        flex-direction: column;
+    }
+
+    .exam-actions .btn {
+        text-align: center;
+    }
+}
+</style>
+
+<div class="exam-page">
+
+    <div class="exam-heading">
+        <div>
+            <h1>{{ 'Edit Examination' if exam else 'Create New Examination' }}</h1>
+            <p>Configure examination details, schedule and subject timetable.</p>
+        </div>
+
+        <a href="{{ url_for('exams') }}" class="exam-back">← Back to Exams</a>
     </div>
-  </form>
-</div>
 
-<script>
-  var subjects = [
-    {% for s in subjects %}
-    {id: {{ s.id }}, label: {{ (s.code + ' — ' + s.name) | tojson }}},
-    {% endfor %}
-  ];
-
-  var existingRows = [
-    {% if exam %}
-      {% for es in exam.subjects %}
-      {subject_id: {{ es.subject_id }}, date: {{ es.exam_date | tojson }}, start: {{ es.start_time | tojson }}, end: {{ es.end_time | tojson }}},
-      {% endfor %}
+    {% if not subjects %}
+    <div class="flash flash-error exam-alert">
+        No subjects exist yet.
+        <a href="{{ url_for('new_subject') }}">Add subjects</a>
+        first so you can build a timetable for this exam.
+    </div>
     {% endif %}
-  ];
 
-  var container = document.getElementById('subjectRows');
-  var rowCount = 0;
+    <div class="exam-card">
 
-  function addRow(prefill) {
-    prefill = prefill || {};
-    var idx = rowCount++;
-    var row = document.createElement('div');
-    row.style.cssText = 'display:flex; gap:8px; margin-bottom:8px; align-items:center; flex-wrap:wrap;';
+        <form method="POST" id="examForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-    var subjectSelect = document.createElement('select');
-    subjectSelect.name = 'subject_id[]';
-    subjectSelect.style.cssText = 'flex:2; min-width:200px; width:auto;';
-    var blankOpt = document.createElement('option');
-    blankOpt.value = ''; blankOpt.textContent = '-- Select Subject --';
-    subjectSelect.appendChild(blankOpt);
-    subjects.forEach(function(s) {
-      var opt = document.createElement('option');
-      opt.value = s.id; opt.textContent = s.label;
-      if (prefill.subject_id == s.id) opt.selected = true;
-      subjectSelect.appendChild(opt);
+            <!-- Examination information -->
+            <section class="exam-section">
+
+                <div class="exam-section-heading">
+                    <div class="exam-section-icon">▤</div>
+                    <div>
+                        <h2>Examination Information</h2>
+                        <p>Enter the basic details of this examination.</p>
+                    </div>
+                </div>
+
+                <div class="exam-fields">
+
+                    <div class="exam-field full-width">
+                        <label>Examination Name *</label>
+                        <input type="text" name="name" required
+                               value="{{ exam.name if exam else '' }}"
+                               placeholder="e.g. End Semester Examination — Jan 2027">
+                    </div>
+
+                    <div class="exam-field">
+                        <label>Examination Type</label>
+                        <select name="exam_type">
+                            {% for t in exam_types %}
+                            <option value="{{ t }}"
+                                {% if exam and exam.exam_type == t %}
+                                selected
+                                {% elif not exam and t == exam_types[1] %}
+                                selected
+                                {% endif %}>
+                                {{ t }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="exam-field">
+                        <label>Department</label>
+                        <select name="department_id">
+                            <option value="">All Departments</option>
+                            {% for d in departments %}
+                            <option value="{{ d.id }}"
+                                {% if exam and exam.department_id == d.id %}selected{% endif %}>
+                                {{ d.name }} ({{ d.code }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <small>Leave blank if the examination covers all departments.</small>
+                    </div>
+
+                    <div class="exam-field">
+                        <label>Semester</label>
+                        <select name="semester_id">
+                            <option value="">All Semesters</option>
+                            {% for s in semesters %}
+                            <option value="{{ s.id }}"
+                                {% if exam and exam.semester_id == s.id %}selected{% endif %}>
+                                {{ s.label }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <small>Leave blank if the examination covers all semesters.</small>
+                    </div>
+
+                    <div class="exam-field">
+                        <label>Examination Center / Venue *</label>
+                        <input type="text" name="venue" required
+                               value="{{ exam.venue if exam else '' }}"
+                               placeholder="e.g. Main Examination Block">
+                    </div>
+
+                    <div class="exam-field">
+                        <label>Reporting Time</label>
+                        <input type="text" name="reporting_time"
+                               value="{{ exam.reporting_time if exam else '' }}"
+                               placeholder="e.g. 30 minutes before each paper">
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- Instructions -->
+            <section class="exam-section">
+
+                <div class="exam-section-heading">
+                    <div class="exam-section-icon">☷</div>
+                    <div>
+                        <h2>Examination Instructions</h2>
+                        <p>Provide any special instructions for students.</p>
+                    </div>
+                </div>
+
+                <div class="exam-field">
+                    <label>Special Instructions</label>
+                    <textarea name="instructions"
+                              placeholder="Enter one instruction per line...">{{ exam.instructions if exam else '' }}</textarea>
+                    <small>These instructions override the default instructions on the hall ticket.</small>
+                </div>
+
+            </section>
+
+            <!-- Subject timetable -->
+            <section class="exam-section">
+
+                <div class="exam-section-heading">
+                    <div class="exam-section-icon">▦</div>
+                    <div>
+                        <h2>Subject-wise Examination Timetable</h2>
+                        <p>Add one row for every examination paper. These details appear on hall tickets.</p>
+                    </div>
+                </div>
+
+                <div class="subject-toolbar">
+                    <div>
+                        <strong>Examination Papers</strong>
+                        <p>Choose a subject, date and examination timings.</p>
+                    </div>
+
+                    <span class="subject-count" id="subjectCount">0 papers</span>
+                </div>
+
+                <div id="subjectRows"></div>
+
+                <button type="button" class="btn btn-sm btn-secondary"
+                        id="addSubjectRow">
+                    + Add Subject
+                </button>
+
+            </section>
+
+            <!-- Form actions -->
+            <div class="exam-actions">
+                <button class="btn" type="submit">
+                    {{ 'Save Examination Changes' if exam else 'Create Examination' }}
+                </button>
+
+                <a href="{{ url_for('exams') }}" class="btn btn-secondary">
+                    Cancel
+                </a>
+            </div>
+
+        </form>
+    </div>
+</div>
+<script>
+(function () {
+    const subjects = [
+        {% for s in subjects %}
+        {
+            id: {{ s.id }},
+            label: {{ (s.code + ' — ' + s.name) | tojson }}
+        },
+        {% endfor %}
+    ];
+
+    const existingRows = [
+        {% if exam %}
+            {% for es in exam.subjects %}
+            {
+                subject_id: {{ es.subject_id }},
+                date: {{ es.exam_date | tojson }},
+                start: {{ es.start_time | tojson }},
+                end: {{ es.end_time | tojson }}
+            },
+            {% endfor %}
+        {% endif %}
+    ];
+
+    const container = document.getElementById('subjectRows');
+    const countLabel = document.getElementById('subjectCount');
+    const addButton = document.getElementById('addSubjectRow');
+    const form = document.getElementById('examForm');
+
+    function updateCount() {
+        const count = container.querySelectorAll('.subject-row').length;
+        countLabel.textContent = count + (count === 1 ? ' paper' : ' papers');
+    }
+
+    function validateDuplicates() {
+        const selects = container.querySelectorAll('select[name="subject_id[]"]');
+        const selected = Array.from(selects)
+            .map(select => select.value)
+            .filter(value => value !== '');
+
+        return new Set(selected).size === selected.length;
+    }
+
+    function addRow(prefill = {}) {
+        const row = document.createElement('div');
+        row.className = 'subject-row';
+
+        const subjectField = document.createElement('div');
+        subjectField.className = 'subject-field';
+
+        const subjectLabel = document.createElement('label');
+        subjectLabel.textContent = 'Subject';
+
+        const subjectSelect = document.createElement('select');
+        subjectSelect.name = 'subject_id[]';
+        subjectSelect.required = true;
+
+        const blankOption = document.createElement('option');
+        blankOption.value = '';
+        blankOption.textContent = '-- Select Subject --';
+        subjectSelect.appendChild(blankOption);
+
+        subjects.forEach(function (subject) {
+            const option = document.createElement('option');
+            option.value = subject.id;
+            option.textContent = subject.label;
+
+            if (String(prefill.subject_id) === String(subject.id)) {
+                option.selected = true;
+            }
+
+            subjectSelect.appendChild(option);
+        });
+
+        subjectField.append(subjectLabel, subjectSelect);
+
+        function createInput(labelText, name, type, placeholder, value) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'subject-field';
+
+            const label = document.createElement('label');
+            label.textContent = labelText;
+
+            const input = document.createElement('input');
+            input.type = type;
+            input.name = name;
+            input.placeholder = placeholder;
+            input.value = value || '';
+            input.required = true;
+
+            wrapper.append(label, input);
+            return wrapper;
+        }
+
+        const dateField = createInput(
+            'Examination Date',
+            'subject_date[]',
+            'date',
+            '',
+            prefill.date
+        );
+
+        const startField = createInput(
+            'Start Time',
+            'subject_start[]',
+            'text',
+            'e.g. 10:00 AM',
+            prefill.start
+        );
+
+        const endField = createInput(
+            'End Time',
+            'subject_end[]',
+            'text',
+            'e.g. 01:00 PM',
+            prefill.end
+        );
+
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.className = 'remove-subject';
+        removeButton.textContent = '×';
+        removeButton.title = 'Remove this subject';
+        removeButton.setAttribute('aria-label', 'Remove subject');
+
+        removeButton.addEventListener('click', function () {
+            row.remove();
+            updateCount();
+        });
+
+        row.append(
+            subjectField,
+            dateField,
+            startField,
+            endField,
+            removeButton
+        );
+
+        container.appendChild(row);
+        updateCount();
+    }
+
+    addButton.addEventListener('click', function () {
+        addRow();
     });
 
-    var dateInput = document.createElement('input');
-    dateInput.type = 'date'; dateInput.name = 'subject_date[]';
-    dateInput.style.cssText = 'flex:1; min-width:150px; width:auto;';
-    dateInput.value = prefill.date || '';
+    form.addEventListener('submit', function (event) {
+        const rows = container.querySelectorAll('.subject-row');
 
-    var startInput = document.createElement('input');
-    startInput.type = 'text'; startInput.name = 'subject_start[]';
-    startInput.placeholder = 'Start (e.g. 10:00 AM)';
-    startInput.style.cssText = 'flex:1; min-width:140px; width:auto;';
-    startInput.value = prefill.start || '';
+        if (rows.length === 0) {
+            event.preventDefault();
+            alert('Please add at least one examination paper.');
+            return;
+        }
 
-    var endInput = document.createElement('input');
-    endInput.type = 'text'; endInput.name = 'subject_end[]';
-    endInput.placeholder = 'End (e.g. 01:00 PM)';
-    endInput.style.cssText = 'flex:1; min-width:140px; width:auto;';
-    endInput.value = prefill.end || '';
-
-    var removeBtn = document.createElement('button');
-    removeBtn.type = 'button';
-    removeBtn.className = 'btn btn-sm btn-danger';
-    removeBtn.textContent = '✕';
-    removeBtn.addEventListener('click', function() { row.remove(); });
-
-    [subjectSelect, dateInput, startInput, endInput, removeBtn].forEach(function(el) {
-      el.style.padding = '8px 10px';
-      row.appendChild(el);
+        if (!validateDuplicates()) {
+            event.preventDefault();
+            alert('The same subject cannot be added more than once.');
+            return;
+        }
     });
-    removeBtn.style.padding = '8px 12px';
 
-    container.appendChild(row);
-  }
-
-  document.getElementById('addSubjectRow').addEventListener('click', function() { addRow(); });
-
-  if (existingRows.length) {
-    existingRows.forEach(function(r) { addRow(r); });
-  } else {
-    addRow();
-  }
+    if (existingRows.length) {
+        existingRows.forEach(function (item) {
+            addRow(item);
+        });
+    } else {
+        addRow();
+    }
+})();
 </script>
+
 {% endblock %}

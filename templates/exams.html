@@ -1,49 +1,286 @@
+
 {% extends "admin_base.html" %}
-{% block title %}Exams{% endblock %}
+{% import "_icons.html" as icons %}
+{% block title %}Examinations{% endblock %}
+
 {% block content %}
-<h1>Exams</h1>
-<p class="subtitle">Create and manage examinations</p>
-
-<div class="actions">
-  <a href="{{ url_for('new_exam') }}" class="btn">+ New Exam</a>
-</div>
-
-<div class="card">
-  {% if exams %}
-  <div class="table-scroll">
-  <table>
-    <tr><th>Name</th><th>Type</th><th>Dept / Semester</th><th>Dates</th><th>Subjects</th><th>Venue</th><th style="width:320px;">Actions</th></tr>
-    {% for exam in exams %}
-    <tr>
-      <td>{{ exam.name }}</td>
-      <td>{{ exam.exam_type }}</td>
-      <td>{{ exam.course_label }}</td>
-      <td>{% if exam.first_date %}{{ exam.first_date }}{% if exam.first_date != exam.last_date %} – {{ exam.last_date }}{% endif %}{% else %}—{% endif %}</td>
-      <td>{{ exam.subjects|length }}</td>
-      <td>{{ exam.venue }}</td>
-      <td>
-        <a href="{{ url_for('eligibility_rules', exam_id=exam.id) }}" class="btn btn-sm btn-secondary">Eligibility Rules</a>
-        <a href="{{ url_for('allocate_seats', exam_id=exam.id) }}" class="btn btn-sm btn-secondary">Allocate Seats</a>
-        <a href="{{ url_for('generate_tickets', exam_id=exam.id) }}" class="btn btn-sm">Tickets</a>
-        <a href="{{ url_for('exam_invigilators', exam_id=exam.id) }}" class="btn btn-sm btn-secondary">Invigilators</a>
-        <a href="{{ url_for('edit_exam', exam_id=exam.id) }}" class="btn btn-sm btn-secondary">Edit</a>
-        {% if current_user.is_super_admin %}
-        <form action="{{ url_for('delete_exam', exam_id=exam.id) }}" method="POST" style="display:inline;"
-              onsubmit="return confirm('Delete this exam and all its allocations/tickets?');">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="btn btn-sm btn-danger" type="submit">Delete</button>
-        </form>
-        {% endif %}
-      </td>
-    </tr>
-    {% endfor %}
-  </table>
-  </div>
-  {% else %}
-  <div class="empty-state">
-    <span class="empty-icon">📝</span>
-    No exams created yet.
-  </div>
+{% set summary = namespace(subjects=0, scheduled=0) %}
+{% for exam in exams %}
+  {% set summary.subjects = summary.subjects + (exam.subjects|length) %}
+  {% if exam.first_date %}
+    {% set summary.scheduled = summary.scheduled + 1 %}
   {% endif %}
+{% endfor %}
+
+<style>
+.exam-page { max-width: 1500px; margin: 0 auto; }
+.exam-heading {
+  display:flex; justify-content:space-between; align-items:center;
+  gap:16px; flex-wrap:wrap; margin-bottom:24px;
+}
+.exam-heading h1 { margin:0 0 6px; font-size:1.8rem; }
+.exam-heading p { margin:0; color:var(--muted); }
+.exam-primary {
+  display:inline-flex; align-items:center; gap:8px;
+  padding:11px 17px; border-radius:10px;
+  background:var(--primary); color:white;
+  text-decoration:none; font-weight:650;
+}
+.exam-primary:hover { opacity:.9; color:white; }
+
+.exam-stats {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:16px; margin-bottom:22px;
+}
+.exam-stat {
+  display:flex; align-items:center; gap:14px;
+  padding:19px; border:1px solid var(--border);
+  border-radius:14px; background:var(--card-bg);
+}
+.exam-stat-icon {
+  width:46px; height:46px; flex-shrink:0;
+  display:grid; place-items:center; border-radius:12px;
+  background:var(--info-bg); color:var(--primary);
+}
+.exam-stat-icon svg { width:23px; height:23px; }
+.exam-stat strong { display:block; font-size:1.55rem; line-height:1.2; }
+.exam-stat span { color:var(--muted); font-size:.82rem; }
+
+.exam-panel {
+  border:1px solid var(--border); border-radius:14px;
+  background:var(--card-bg); overflow:hidden;
+}
+.exam-panel-head {
+  padding:19px 20px; display:flex; justify-content:space-between;
+  align-items:center; gap:12px; flex-wrap:wrap;
+  border-bottom:1px solid var(--border);
+}
+.exam-panel-head h2 { margin:0; font-size:1.05rem; }
+.exam-search {
+  width:min(100%,300px); padding:10px 13px;
+  border:1px solid var(--border); border-radius:9px;
+  background:var(--bg); color:var(--text); outline:none;
+}
+.exam-search:focus { border-color:var(--primary); }
+.exam-table-wrap { overflow-x:auto; }
+.exam-table { width:100%; border-collapse:collapse; min-width:850px; }
+.exam-table th {
+  text-align:left; padding:13px 15px;
+  color:var(--muted); font-size:.72rem;
+  text-transform:uppercase; letter-spacing:.05em;
+  background:var(--bg); white-space:nowrap;
+}
+.exam-table td {
+  padding:15px; border-top:1px solid var(--border);
+  font-size:.85rem; vertical-align:middle;
+}
+.exam-table tbody tr:hover { background:var(--bg); }
+.exam-name { font-weight:650; color:var(--text); }
+.exam-muted { color:var(--muted); font-size:.78rem; margin-top:4px; }
+.exam-badge {
+  display:inline-block; padding:5px 9px; border-radius:20px;
+  background:var(--info-bg); color:var(--info);
+  font-size:.74rem; font-weight:650;
+}
+.exam-count {
+  display:inline-flex; min-width:27px; justify-content:center;
+  padding:4px 8px; border-radius:7px;
+  background:var(--bg); font-weight:650;
+}
+.exam-actions { position:relative; }
+.exam-actions summary {
+  list-style:none; cursor:pointer; display:inline-flex;
+  padding:8px 12px; border:1px solid var(--border);
+  border-radius:8px; font-size:.8rem; font-weight:600;
+}
+.exam-actions summary::-webkit-details-marker { display:none; }
+.exam-menu {
+  position: static;
+  width: 190px;
+  max-width: 220px;
+  margin-top: 8px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card-bg);
+  box-shadow: var(--shadow-lg);
+}
+.exam-menu a, .exam-menu button {
+  display:block; width:100%; padding:9px 10px;
+  border:0; border-radius:7px; background:transparent;
+  color:var(--text); text-align:left; text-decoration:none;
+  font-size:.8rem; cursor:pointer;
+}
+.exam-menu a:hover, .exam-menu button:hover { background:var(--bg); }
+.exam-menu .delete-action { color:#dc4545; }
+.exam-empty { text-align:center; padding:55px 20px; color:var(--muted); }
+.exam-empty strong { display:block; color:var(--text); margin-bottom:7px; }
+.exam-no-results { display:none; text-align:center; padding:25px; color:var(--muted); }
+
+@media(max-width:700px) {
+  .exam-stats { grid-template-columns:1fr; gap:10px; }
+  .exam-heading h1 { font-size:1.45rem; }
+  .exam-panel-head { align-items:stretch; }
+  .exam-search { width:100%; }
+}
+</style>
+
+<div class="exam-page">
+
+  <div class="exam-heading">
+    <div>
+      <h1>Examinations</h1>
+      <p>Create, organize and manage institutional examinations.</p>
+    </div>
+    <a href="{{ url_for('new_exam') }}" class="exam-primary">
+      <span>＋</span> Create New Exam
+    </a>
+  </div>
+
+  <div class="exam-stats">
+    <div class="exam-stat">
+      <div class="exam-stat-icon">{{ icons.icon('file-text', 24) }}</div>
+      <div>
+        <strong>{{ exams|length }}</strong>
+        <span>Total Examinations</span>
+      </div>
+    </div>
+
+    <div class="exam-stat">
+      <div class="exam-stat-icon">{{ icons.icon('calendar', 24) }}</div>
+      <div>
+        <strong>{{ summary.scheduled }}</strong>
+        <span>Examinations with Dates</span>
+      </div>
+    </div>
+
+    <div class="exam-stat">
+      <div class="exam-stat-icon">{{ icons.icon('book', 24) }}</div>
+      <div>
+        <strong>{{ summary.subjects }}</strong>
+        <span>Total Exam Subjects</span>
+      </div>
+    </div>
+  </div>
+
+  <section class="exam-panel">
+    <div class="exam-panel-head">
+      <div>
+        <h2>Examination Records</h2>
+        <div class="exam-muted">Manage examination details and operations</div>
+      </div>
+      <input
+        type="search"
+        id="examSearch"
+        class="exam-search"
+        placeholder="Search examinations..."
+        aria-label="Search examinations">
+    </div>
+
+    {% if exams %}
+    <div class="exam-table-wrap">
+      <table class="exam-table" id="examTable">
+        <thead>
+          <tr>
+            <th>Examination</th>
+            <th>Type</th>
+            <th>Department / Semester</th>
+            <th>Examination Dates</th>
+            <th>Subjects</th>
+            <th>Venue</th>
+            <th>Manage</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for exam in exams %}
+          <tr>
+            <td>
+              <div class="exam-name">{{ exam.name }}</div>
+              <div class="exam-muted">Exam ID: #{{ exam.id }}</div>
+            </td>
+            <td><span class="exam-badge">{{ exam.exam_type }}</span></td>
+            <td>{{ exam.course_label }}</td>
+            <td>
+              {% if exam.first_date %}
+                {{ exam.first_date }}
+                {% if exam.first_date != exam.last_date %}
+                  <div class="exam-muted">to {{ exam.last_date }}</div>
+                {% endif %}
+              {% else %}
+                <span class="exam-muted">Not scheduled</span>
+              {% endif %}
+            </td>
+            <td><span class="exam-count">{{ exam.subjects|length }}</span></td>
+            <td>{{ exam.venue or '—' }}</td>
+            <td>
+              <details class="exam-actions">
+                <summary>Manage ▾</summary>
+                <div class="exam-menu">
+                  <a href="{{ url_for('eligibility_rules', exam_id=exam.id) }}">Eligibility Rules</a>
+                  <a href="{{ url_for('allocate_seats', exam_id=exam.id) }}">Allocate Seats</a>
+                  <a href="{{ url_for('generate_tickets', exam_id=exam.id) }}">Hall Tickets</a>
+                  <a href="{{ url_for('exam_invigilators', exam_id=exam.id) }}">Invigilators</a>
+                  <a href="{{ url_for('edit_exam', exam_id=exam.id) }}">Edit Examination</a>
+
+                  {% if current_user.is_super_admin %}
+                  <form action="{{ url_for('delete_exam', exam_id=exam.id) }}"
+                        method="POST"
+                        onsubmit="return confirm('Delete this exam and all its allocations/tickets?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="delete-action">Delete Examination</button>
+                  </form>
+                  {% endif %}
+                </div>
+              </details>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="exam-no-results" id="examNoResults">
+      No examinations match your search.
+    </div>
+    {% else %}
+    <div class="exam-empty">
+      <strong>No examinations created yet</strong>
+      Create your first examination to get started.
+    </div>
+    {% endif %}
+  </section>
 </div>
+
+<script>
+(function () {
+  const search = document.getElementById('examSearch');
+  const table = document.getElementById('examTable');
+  const noResults = document.getElementById('examNoResults');
+
+  if (!search || !table) return;
+
+  search.addEventListener('input', function () {
+    const query = this.value.trim().toLowerCase();
+    let visible = 0;
+
+    table.querySelectorAll('tbody tr').forEach(function (row) {
+      const match = row.textContent.toLowerCase().includes(query);
+      row.style.display = match ? '' : 'none';
+      if (match) visible++;
+    });
+
+    noResults.style.display = visible ? 'none' : 'block';
+  });
+
+  document.querySelectorAll('.exam-actions').forEach(function (menu) {
+    menu.addEventListener('toggle', function () {
+      if (menu.open) {
+        document.querySelectorAll('.exam-actions').forEach(function (other) {
+          if (other !== menu) other.open = false;
+        });
+      }
+    });
+  });
+})();
+</script>
+
 {% endblock %}
