@@ -1946,18 +1946,27 @@ def delete_admin(admin_id):
 # ---------------------------------------------------------------------------
 @app.cli.command("init-db")
 def init_db():
-    """Create tables and a default admin (admin / admin123) if none exists."""
+    """Initialize database and create secure demo admin."""
     db.create_all()
-    if not Admin.query.filter_by(username="admin").first():
-        admin = Admin(username="admin", role=ROLE_SUPER_ADMIN)
-        admin.set_password("admin123")
+
+    username = os.environ.get("DEMO_ADMIN_USERNAME")
+    password = os.environ.get("DEMO_ADMIN_PASSWORD")
+
+    if not username or not password:
+        raise RuntimeError(
+            "Set DEMO_ADMIN_USERNAME and DEMO_ADMIN_PASSWORD."
+        )
+
+    admin = Admin.query.filter_by(username=username).first()
+
+    if not admin:
+        admin = Admin(username=username, role=ROLE_SUPER_ADMIN)
+        admin.set_password(password)
         db.session.add(admin)
         db.session.commit()
-        print("Created default admin -> username: admin | password: admin123")
+        print("Demo admin account created.")
     else:
-        print("Admin already exists.")
-
-
+        print("Demo admin account already exists.")
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()
