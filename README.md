@@ -1,11 +1,32 @@
-# Hall Ticket Generation System — Advanced
+# 🎓 Hall Ticket Generation System
 
-A full-featured **college examination management system** (Flask + SQLite):
-Departments/Semesters/Subjects with multi-paper exam timetables, three
-separate login portals (Admin, Faculty/Invigilator, Student), QR-code hall
-tickets and attendance scanning, notifications, an audit log, CSRF protection,
-Excel/PDF reports, and an automated test suite.
+\<p align="center">   A Web-Based College Examination Management System \</p>
 
+\<p align="center">   \<a href="[https://hall-ticket-generator-redesign.onrender.com](https://hall-ticket-generator-redesign.onrender.com)">Live Demo\</a> ·   \<a href="[https://github.com/sujithkumar4427-byte/hall-ticket-generator-redesign](https://github.com/sujithkumar4427-byte/hall-ticket-generator-redesign)">GitHub Repository\</a> \</p>
+
+\<p align="center">   \<img src="[https://img.shields.io/badge/Python-3.13-blue?logo=python](https://img.shields.io/badge/Python-3.13-blue?logo=python)" />   \<img src="[https://img.shields.io/badge/Flask-3.0-black?logo=flask](https://img.shields.io/badge/Flask-3.0-black?logo=flask)" />   \<img src="[https://img.shields.io/badge/Database-SQLite-blue?logo=sqlite](https://img.shields.io/badge/Database-SQLite-blue?logo=sqlite)" />   \<img src="[https://img.shields.io/badge/Deployment-Render-purple](https://img.shields.io/badge/Deployment-Render-purple)" />   \<img src="[https://img.shields.io/badge/Tests-Pytest-green](https://img.shields.io/badge/Tests-Pytest-green)" /> \</p>
+
+## 📌 Project Overview
+
+The **Hall Ticket Generation System** is a centralized, web-based college examination management application developed using Python Flask and SQLite.
+
+It streamlines examination activities such as student management, academic structure management, examination scheduling, seat allocation, hall ticket generation, QR-code verification, attendance tracking, and reporting.
+
+The application provides three separate portals for administrators, faculty/invigilators, and students, with role-based access control and secure authentication.
+
+**Live Application:** [https://hall-ticket-generator-redesign.onrender.com](https://hall-ticket-generator-redesign.onrender.com)
+
+**Repository:** [https://github.com/sujithkumar4427-byte/hall-ticket-generator-redesign](https://github.com/sujithkumar4427-byte/hall-ticket-generator-redesign)
+
+## 📸 Application Screenshots
+
+### Admin Dashboard
+
+![Admin Dashboard](docs/screenshots/admin-dashboard.png)
+
+### Student Management
+
+![Student Management](docs/screenshots/student-management-design.png)
 ## Features
 
 ### Academics & Exams
